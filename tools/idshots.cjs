@@ -29,7 +29,7 @@ const kinds = (process.argv[3] || 'phone,desk').split(','), only = process.argv[
     // map
     await page.evaluate(() => __game.show('map')); await sleep(1300); await shot('map');
     await page.evaluate(() => { const w = document.querySelector('#mapwrap'), c = document.querySelector('.chapter[data-w="2"]'); w.scrollTop = c.offsetTop - 60 }); await sleep(500); await shot('map-w3');
-    await page.evaluate(() => document.querySelector('.node[data-n="24"]').click()); await sleep(300);
+    await page.evaluate(() => document.querySelector('.node[data-n="19"]').click()); await sleep(300);
     await page.evaluate(() => { const w = document.querySelector('#mapwrap'); document.querySelector('.node[data-n="20"]').scrollIntoView({ block: 'center' }) }); await sleep(400); await shot('map-boss');
     await page.evaluate(() => document.querySelector('.idatlasb') && document.querySelector('.idatlasb').click()); await sleep(700); await shot('atlas');
     await page.evaluate(() => __game.closeModal());

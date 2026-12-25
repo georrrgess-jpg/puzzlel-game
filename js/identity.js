@@ -66,13 +66,15 @@ function idFrame(){
 }
 /* long names on narrow phones: the title steps its size down, then the subtitle sheds the mode, the twist's name and
    the word Level (run once per level and on resize, never per frame) */
+/* steps a one-line label's font size down until its text really fits (a Range measures the text, not the clipped box) */
+function idShrink(e,min){e.style.fontSize='';const w=e.clientWidth;if(!w)return;const r=document.createRange();r.selectNodeContents(e);
+  let fs=parseFloat(getComputedStyle(e).fontSize);while(r.getBoundingClientRect().width>w-1&&fs>min){fs-=1;e.style.fontSize=fs+'px'}}
 let idFitW=0;
 function idFit(force){
   const t=$('#ptitle'),s=$('#psub');if(!$('#play').classList.contains('idnamed')||!t.clientWidth)return;
   if(!force&&idFitW===t.clientWidth)return;idFitW=t.clientWidth;
   t.style.fontSize='';s.classList.remove('f1','f2','f3');
-  let fs=parseFloat(getComputedStyle(t).fontSize);
-  while(t.scrollWidth>t.clientWidth+1&&fs>13){fs-=1;t.style.fontSize=fs+'px'}
+  idShrink(t,13);
   for(const k of['f1','f2','f3']){if(s.scrollWidth<=s.clientWidth+1)break;s.classList.add(k)}
 }
 function idLevel(c){
@@ -164,8 +166,12 @@ function idPick(n){
   $('#mpName').textContent=levelName(n);
   const tx=$('#mapPanel .mptx');let x=$('#idMpTw');
   if(!x){x=el('div','idmpt');x.id='idMpTw';tx.appendChild(x)}
-  x.innerHTML=t?`${idChip(t,'mini')}<span>${ID_ESC(t.desc||'')}</span>`:chal?'<span class="idtag fin">World Finale</span><span>Bonus coins and a world reward</span>':bon?'<span class="idtag bon">2× Coins</span><span>Every coin doubled</span>':'';
+  /* the twist chip (or finale / bonus tag) rides on the stars row; its rule is a line of its own where there is room */
+  const chip=t?idChip(t,'mini'):chal?'<span class="idtag fin">World Finale</span>':bon?'<span class="idtag bon">2× Coins</span>':'';
+  if(chip)$('#mpStars').insertAdjacentHTML('beforeend',`<span class="idmpc">${chip}</span>`);
+  x.innerHTML=t?`<span>${ID_ESC(t.desc||'')}</span>`:chal?'<span>Bonus coins and a world reward</span>':bon?'<span>Every coin doubled</span>':'';
   x.hidden=!x.innerHTML;
+  idShrink($('#mpName'),13);
   $('#mapPanel').classList.toggle('idfin',chal);$('#mapPanel').classList.toggle('idbon',bon&&!chal);
 }
 function idChapter(ch,c){
@@ -175,7 +181,7 @@ function idChapter(ch,c){
   const bn=$('.wbanner',ch);if(bn)bn.after(s);else ch.prepend(s);
 }
 function idHome(n){const t=idTwist(n),nn=$('#nextName');if(!nn)return;
-  nn.innerHTML=`${ID_ESC(levelName(n))}<span class="idhl"> · Level ${n}</span>${t?' '+idChip(t,'mini'):''}`}
+  nn.innerHTML=`${ID_ESC(levelName(n))}<span class="idhl"> · Level ${n}</span>${isChallenge(n)?' <span class="idtag fin">Finale</span>':isBonus(n)?' <span class="idtag bon">2×</span>':''}${t?' '+idChip(t,'mini'):''}`}
 
 /* ---------------- the Twist Atlas: every twist, greyed until its debut level is reached ---------------- */
 function idAtlas(){
@@ -183,8 +189,8 @@ function idAtlas(){
   for(const ty of TYPES){const L=TWISTS[ty]||[];if(!L.length)continue;const i=INFO[ty];
     const cards=L.map(t=>{let deb=0;for(let n=13;n<4000&&!deb;n++)if(typeFor(n)===ty){const x=idTwist(n);if(x&&x.debut&&x.id===t.id)deb=n}
       const open=deb&&deb<=S.unlocked;
-      return`<div class="idat ${open?'':'lk'}" style="--twc:${t.col||'#7b61ff'}"><i>${open?t.ic:'🔒'}</i><div><b>${open?ID_ESC(t.name):'???'}</b><small>${open?ID_ESC(t.desc||''):deb?`Unlocks at level ${deb}`:'Coming later'}</small></div></div>`}).join('');
+      return`<div class="idat ${open?'':'lk'}" style="--twc:${t.col||'#7b61ff'}"><i>${t.ic||'✨'}</i><div><b>${ID_ESC(t.name)}${open?'':'<em>🔒</em>'}</b><small>${open?ID_ESC(t.desc||''):deb?`Reach level ${deb} to learn this twist`:'Coming later'}</small></div></div>`}).join('');
     rows.push(`<div class="idatm"><h4 style="--tc:${i.col}"><span>${i.icon}</span>${i.name}</h4>${cards}</div>`)}
-  openModal(`<div class="kicker">Collection</div><h2>Twist Atlas</h2><p>Every world brings new rules. Reach a twist's level to reveal it.</p><div class="idatl">${rows.join('')||'<p>New twists are on the way.</p>'}</div>`,
+  openModal(`<div class="kicker">Collection</div><h2>Twist Atlas</h2><p>Every world brings new rules. Reach a twist's level to learn it.</p><div class="idatl">${rows.join('')||'<p>New twists are on the way.</p>'}</div>`,
     [{label:'Close',cls:'big',fn:closeModal}],{icon:'📖',cls:'idatlas',back:closeModal,dismiss:closeModal});
 }
