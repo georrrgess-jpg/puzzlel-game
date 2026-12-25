@@ -64,6 +64,17 @@ function idFrame(){
   b.style.setProperty('--fx',p.offsetLeft+'px');b.style.setProperty('--fy',p.offsetTop+'px');
   b.style.setProperty('--fw',p.offsetWidth+'px');b.style.setProperty('--fh',p.offsetHeight+'px');b.style.setProperty('--fo','1');
 }
+/* long names on narrow phones: the title steps its size down, then the subtitle sheds the mode, the twist's name and
+   the word Level (run once per level and on resize, never per frame) */
+let idFitW=0;
+function idFit(force){
+  const t=$('#ptitle'),s=$('#psub');if(!$('#play').classList.contains('idnamed')||!t.clientWidth)return;
+  if(!force&&idFitW===t.clientWidth)return;idFitW=t.clientWidth;
+  t.style.fontSize='';s.classList.remove('f1','f2','f3');
+  let fs=parseFloat(getComputedStyle(t).fontSize);
+  while(t.scrollWidth>t.clientWidth+1&&fs>13){fs-=1;t.style.fontSize=fs+'px'}
+  for(const k of['f1','f2','f3']){if(s.scrollWidth<=s.clientWidth+1)break;s.classList.add(k)}
+}
 function idLevel(c){
   const p=$('#play'),b=$('#board');
   if(idRO){idRO.disconnect();idRO=null}
@@ -79,12 +90,12 @@ function idLevel(c){
     p.classList.add('idnamed');
     tt.textContent=nm;tt.dataset.len=nm.length>17?'xl':nm.length>13?'l':'';
     const o=t?' opt':'',tag=c.chal?`<span class="idtag fin${o}">World Finale</span>`:c.bonus?`<span class="idtag bon${o}">2× Coins</span>`:'';
-    $('#psub').innerHTML=`<span class="idlv">Level ${c.level}</span>${t?`<span class="idsep"> · </span>${idChip(t,'mini')}`:''}${tag?`<span class="idsep${o}"> · </span>${tag}`:''}<span class="idmode${t||tag?' opt':''}"><span class="idsep"> · </span><span class="si">${i.icon} </span>${i.name}</span>`;
+    $('#psub').innerHTML=`<span class="idlv"><span class="w">Level</span><span class="w2">Lv</span> ${c.level}</span>${t?`<span class="idsep"> · </span>${idChip(t,'mini')}`:''}${tag?`<span class="idsep${o}"> · </span>${tag}`:''}<span class="idmode${t||tag?' opt':''}"><span class="idsep"> · </span><span class="si">${i.icon} </span>${i.name}</span>`;
   }
   /* the frame plate follows the board's own box (built synchronously by the mode; re-measured when it resizes) */
   b.style.setProperty('--fo','0');
-  requestAnimationFrame(idFrame);
-  if(window.ResizeObserver){idRO=new ResizeObserver(()=>idFrame());idRO.observe(b);const pz=[...b.children].find(e=>!e.classList.contains('lvintro'));if(pz)idRO.observe(pz)}
+  idFitW=0;requestAnimationFrame(()=>{idFrame();idFit(true)});
+  if(window.ResizeObserver){idRO=new ResizeObserver(()=>{idFrame();idFit()});idRO.observe(b);const pz=[...b.children].find(e=>!e.classList.contains('lvintro'));if(pz)idRO.observe(pz)}
 }
 
 /* ---------------- intro card, replay chip and the NEW TWIST card ---------------- */

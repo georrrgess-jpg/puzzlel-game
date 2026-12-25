@@ -217,3 +217,8 @@ html.q-low #play[data-world] #board::before{box-shadow:inset 0 0 0 2px color-mix
 html.q-low #play.idfin #board::before{box-shadow:inset 0 0 0 2px #fff3c0,inset 0 0 0 5px #ffc83a,inset 0 0 0 7px #9a5200}
 html.q-low #play.idbon #board::before{box-shadow:inset 0 0 0 2px #fff6c8,inset 0 0 0 4px #ffcf3a,inset 0 0 0 5.5px #a86a00}
 html:not(.q-low) .wscene{transform:translateZ(0)}
+/* fitted subtitle (js idFit): f1 drops the mode, f2 shows the twist as its icon only, f3 shortens Level and drops tags */
+#psub .idlv .w2{display:none}
+#psub.f1 .idmode{display:none}
+#psub.f2 .idtw.mini{font-size:0;padding:0 1px;gap:0}
+#psub.f3 .idlv .w{display:none}#psub.f3 .idlv .w2{display:inline}#psub.f3 .idtag,#psub.f3 .idtag+*{display:none}
