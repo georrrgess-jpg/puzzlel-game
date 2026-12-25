@@ -132,7 +132,7 @@ const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 5) AppleWebKit/537.36 (KHTML, 
     // win card: solve level 1
     await closeM(); await page.evaluate(() => { __game.S.login.last = Math.floor(Date.now() / 864e5); __game.startLevel(1) }); await sleep(2500);
     for (let i = 0; i < 12 && !(await page.evaluate(() => __game.cur.over)); i++) { await page.evaluate(() => { const p = __game.cur.puz; p.hint(); const h = document.querySelector('#board .hint'); if (h) h.click() }); await sleep(250) }
-    await sleep(3800); await check('win'); await shot('win');
+    await sleep(5200); await check('win'); await shot('win');   // the win card plays its reward timeline before its buttons arrive
     console.log((issues.length ? '✗ ' : '✓ ') + name.padEnd(14) + `${d.width}x${d.height}` + (issues.length ? '  ' + issues.length + ' issue(s)' : '  clean') + (errs.length ? '  PAGE ERRORS: ' + errs.join(' | ') : ''));
     issues.forEach(i => console.log(i)); total += issues.length + errs.length;
     await ctx.close();

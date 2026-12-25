@@ -148,10 +148,10 @@ function toast(msg){
 }
 /* stacked slide-in banners (achievements, quest done, level up) */
 /* banners (trophies, quests, level-ups) queue: at most two on screen, each starting 0.4 s after the last, so they never pile up on the HUD */
-const bannerQ=[];let bannersUp=0;
+const bannerQ=[];let bannersUp=0,bannerHold=false;   // bannerHold: a win card is playing (js/rewards.js releases it)
 function banner(icon,kicker,title,sub){bannerQ.push([icon,kicker,title,sub]);pumpBanners()}
 function pumpBanners(){
-  if(pumpBanners.t||!bannerQ.length||bannersUp>=2)return;
+  if(bannerHold||pumpBanners.t||!bannerQ.length||bannersUp>=2)return;
   const[icon,kicker,title,sub]=bannerQ.shift();bannersUp++;
   const b=el('div','banner',`<i>${icon}</i><div><small>${kicker}</small><b>${title}</b>${sub?`<em>${sub}</em>`:''}</div>`);
   $('#banners').appendChild(b);

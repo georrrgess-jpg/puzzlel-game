@@ -24,7 +24,7 @@ const api={
     api.setStars(n);
   },
   win(stars){onWin(stars)},
-  fail(t,m){onFail(t,m)},
+  fail(t,m,o){onFail(t,m,o)},
   over:()=>!cur||cur.over,
   /* a win is certain but still playing out its animation: no hint, skip, restart, undo or back may throw it away */
   lock(){if(cur)cur.locked=true},
@@ -45,6 +45,7 @@ const api={
 function startLevel(n,opts={}){
   if(opts.daily&&dailyDone()){toast(`✅ Done for today! New challenge in ${fmtTime(untilMidnight())}`);sfx.bad();return}
   if(cur&&cur.puz&&cur.puz.destroy)cur.puz.destroy();
+  if(typeof rwReset==='function')rwReset();
   const daily=!!opts.daily,jig=!!opts.jig&&!daily,cw=!!opts.cw&&!daily&&!jig;let type,tier,seed;
   if(daily){const c=dailyCfg();type=c.type;tier=c.tier;seed=c.seed}
   else if(jig){type='jigsaw';tier=jigSize(n);seed=hashSeed(n,7177)}
@@ -166,7 +167,9 @@ function onWin(stars){
   if(cur.jig)return onJigWin(stars);
   if(cur.cw)return onCwWin(stars);
   const me=cur,n=cur.level,daily=cur.daily;
-  let coins,prev=0,streakBonus=0,chest=0,dstreak=0,chalBonus=0,world=null;
+  let coins,prev=0,streakBonus=0,chest=0,dstreak=0,chalBonus=0,world=null,bonusAdd=0;
+  /* snapshots for the win card: banners wait while it plays (trophies won here are shown in it instead) */
+  bannerHold=true;const streak0=S.streak,wallet0=S.coins,ts0=totalStars(),m0=S.milestone,ach0={...S.ach};
   /* a daily is booked to the day it was STARTED (a win after midnight still counts for that day) and only once; a
      replay of a 3-star level earns little XP, no streak bonus and doesn't extend the streak */
   const dd=cur.dday,booked=daily&&S.dchal.last>=dd,replay3=!daily&&(S.stars[n]||0)===3;
@@ -180,7 +183,7 @@ function onWin(stars){
     }
   }else{
     prev=S.stars[n]||0;
-    const r=levelReward(prev,stars,cur.bonus,S.streak);coins=r.coins-r.streakBonus;streakBonus=replay3?0:r.streakBonus;
+    const r=levelReward(prev,stars,cur.bonus,S.streak);coins=r.coins-r.streakBonus;streakBonus=replay3?0:r.streakBonus;if(cur.bonus)bonusAdd=coins-Math.round(coins/ECON.clear.bonusMult);
     /* a world finale pays extra on the coins it earns, and clearing it the first time completes the world */
     if(cur.chal){chalBonus=Math.round(coins*(ECON.clear.challengeMult-1));coins+=chalBonus}
     if(stars>prev)S.stars[n]=stars;
@@ -202,69 +205,24 @@ function onWin(stars){
   const els=$$('#board .cell,#board .tube,#board .cel,#board .bz.f,#board .mg.full'),step=Math.min(28,700/Math.max(1,els.length));
   els.forEach((c,i)=>{c.style.animationDelay=i*step+'ms';c.classList.add('celebrate')});
   const L=cur.last,near=!daily&&stars<3&&L?L.m-(stars===2?L.s3:L.s2):0;
+  /* the card itself (a staged, skippable reward timeline) lives in js/rewards.js: this only hands it the payout */
+  const parts=[];
+  if(daily){const ds=Math.min(ECON.daily.streakMax,dstreak)*ECON.daily.streakStep;if(coins-streakBonus>ds&&ds)parts.push({k:'day',t:`DAY ${dstreak}`,add:ds})}
+  else{if(me.bonus&&bonusAdd)parts.push({k:'bonus',t:'BONUS ×2',add:bonusAdd});if(chalBonus)parts.push({k:'finale',t:'FINALE',add:chalBonus});if(world&&world.coins)parts.push({k:'world',t:'WORLD',add:world.coins})}
+  if(streakBonus)parts.push({k:'streak',t:`STREAK ×${S.streak}`,add:streakBonus});
+  const troph=ACH.filter(a=>S.ach[a.id]&&!ach0[a.id]);
   setTimeout(()=>{
     if(cur!==me)return;
-    const lvFrom=xr.from,needFrom=xpNeed(lvFrom.lv);
-    openModal(`<svg class="sdefs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="hudSG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--acc) 30%,#fff)"/><stop offset=".5" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--acc) 65%,#e05a00)"/></linearGradient></defs></svg><div class="rays"></div><div class="rays r2"></div><div class="wglow"></div>
-      <div class="ribbon ${daily||me.bonus?'gold':''}"><span>${daily?'DAILY COMPLETE':me.bonus?'BONUS COMPLETE':`LEVEL ${n} COMPLETE`}</span></div>
-      <div class="bigstars">${[0,1,2].map(i=>`<div class="sock ${i<stars?'on':''}" style="--d:${i*.38+.25}s">${STAR}</div>`).join('')}</div>
-      <div class="verdict" style="--d:${stars*.38+.35}s">${stars===3?'PERFECT!':stars===2?'GREAT JOB!':'CLEARED!'}</div>
-      ${world?`<div class="wdone"><span class="wd-g">🌍</span><span class="wd-x"><small>WORLD COMPLETE</small><b>${world.name}</b></span><span class="wd-r"><span class="rc"><i class="coin"></i>+${world.coins}</span><span class="rc">💡+${world.hints}</span></span></div>`:''}
-      <div class="wrows">
-        <div class="wrow wrw">${coins||chest?`<div class="reward"><i class="coin"></i><b>+<span id="cntUp">0</span></b></div>`:`<div class="reward none"><i class="coin"></i><span>Coins already collected</span></div>`}<i class="wsep"></i><div class="wxp"><i>⭐</i><b>+${xpGain} XP</b></div></div>
-        <div class="wrow xpline"><span class="lvb" id="xpLv">Lv ${lvFrom.lv}</span><div class="xpw"><small id="xpTxt">${xr.ups.length?`Level up! → Lv ${S.plv}`:`${lvFrom.xp} → ${S.xp} / ${needFrom} XP`}</small><div class="bar"><div id="xpFill" style="width:${lvFrom.xp/needFrom*100}%"></div></div></div></div>
-        ${(()=>{const ts=totalStars(),t=msThreshold(S.milestone),pt=S.milestone?msThreshold(S.milestone-1):0;return`<div class="wrow chrow"><span class="wchest">${chestSvg()}</span><div class="xpw"><small>${t-ts} star${t-ts===1?'':'s'} to next chest</small><div class="bar"><div style="width:${clamp((ts-pt)/(t-pt)*100,3,100)}%"></div></div></div><b class="chn">${ts}/${t} ⭐</b></div>`})()}
-      </div>
-      <div id="lvSlot"></div>
-      ${me.bonus?'<div class="extra gold">👑 Bonus level: double coins!</div>':''}
-      ${chalBonus?`<div class="extra gold">🔥 World finale bonus: +${chalBonus}</div>`:''}
-      ${daily?`<div class="extra gold">📅 Daily streak: ${dstreak} day${dstreak>1?'s':''}! Come back tomorrow</div>`:''}
-      ${streakBonus?`<div class="extra">🔥 3-star streak ×${S.streak}: +${streakBonus}</div>`:''}
-      ${stars>prev&&prev>0?`<div class="extra newbest">🏅 New best!</div>`:prev>0&&!daily?`<div class="extra">Your best stays ${'★'.repeat(prev)}${'☆'.repeat(3-prev)}</div>`:''}
-      ${chest?`<div class="extra gold chestline"><span class="mchest">${chestSvg()}</span> Star chest opened: +${chest} coins!</div>`:''}
-      ${stars===3?'':near>0?`<p class="nearmiss">So close! Just ${near} move${near>1?'s':''} from ${stars===2?'★★★':'★★'}. Replay?</p>`:'<p>Replay to chase 3 stars!</p>'}`,
-      daily?[{label:'Home',cls:'sec',fn:b=>playExit('home',b)},{label:'Keep playing ▶',cls:'big',fn:b=>playLevel(S.unlocked,{},b)}]
-      :[{label:'Levels',cls:'sec sm',fn:b=>playExit('map',b)},
-       {label:'Replay',cls:'sec sm',fn:b=>playLevel(n,{},b)},
-       {label:`<span class="nx">${INFO[typeFor(n+1)].icon}</span>Level ${n+1} ▶`,cls:'big next',fn:b=>playLevel(n+1,{},b)}],{cls:'win',back:()=>playExit(daily?'home':'map')});
-    for(let i=0;i<stars;i++)setTimeout(()=>{if(cur!==me)return;sfx.star(i);buzz(20);const s=$$('.bigstars .sock')[i];if(s){s.classList.add('hit');const[x,y]=centerOf(s);burst(x,y,'#ffd166',26+i*8,1.1+i*.15);ring(x,y,'#ffd166',150+i*30);ring(x,y,'#fff',90,420);
-      const c=$('#modal .card');if(c&&c.animate)c.animate([{transform:'none'},{transform:`translateY(${5+i*2}px) scale(.985)`},{transform:'none'}],{duration:220,easing:'ease-out'})}},(i*.38+.58)*1000);
-    // the star chest lid swings open with a coin fountain
-    if(chest)setTimeout(()=>{
-      if(cur!==me)return;const lid=$('.mchest .clid');if(!lid)return;
-      wa(lid,[{transform:'rotate(0)'},{transform:'rotate(-14deg)',offset:.2},{transform:'rotate(-108deg)'}],{duration:520,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'forwards'});
-      const m=$('.mchest');if(m){const[x,y]=centerOf(m);sfx.chest();burst(x,y,'#ffd166',18,.9);fountain(x,y,22)}
-    },1500+stars*300);
-    // world complete: a fanfare as the world card lands
-    if(world)setTimeout(()=>{if(cur!==me)return;const w=$('#modal .wdone');if(!w)return;const[x,y]=centerOf(w);sfx.chest();buzz([20,30,40]);burst(x,y,'#ff9a3d',30,1.3);burst(x,y,'#ffd166',20,1);ring(x,y,'#fff',200,600)},1250);
-    // coin count-up
-    const total=coins,t0=performance.now()+300,dur=900;let lt=0;
-    const countUp=t=>{const e=$('#cntUp');if(!e||cur!==me)return;const k=clamp((t-t0)/dur,0,1);e.textContent=Math.round(total*(1-Math.pow(1-k,3)));
-      if(k>0&&k<1&&t-lt>70){lt=t;sfx.tick(1.5+k)}if(k<1)requestAnimationFrame(countUp);else{const r=$('#modal .reward');if(r)r.classList.add('done')}};
-    requestAnimationFrame(countUp);
-    if(total>0)setTimeout(()=>{if(cur===me)flyCoins($('.reward .coin'),Math.min(12,4+total/4|0))},600+stars*380);
-    // XP bar (with level-up flourish)
-    setTimeout(()=>{
-      const f=$('#xpFill');if(!f||cur!==me)return;
-      if(!xr.ups.length){f.style.width=S.xp/xpNeed(S.plv)*100+'%';return}
-      f.style.width='100%';
-      setTimeout(()=>{
-        if(cur!==me||!$('#xpFill'))return;const u=xr.ups[xr.ups.length-1];
-        f.style.transition='none';f.style.width='0';void f.offsetWidth;f.style.transition='';f.style.width=S.xp/xpNeed(S.plv)*100+'%';
-        $('#xpLv').textContent='Lv '+S.plv;
-        $('#lvSlot').innerHTML=`<div class="lvup">🆙 LEVEL UP! ${rankOf(u.lv)} · +${xr.ups.reduce((a,b)=>a+b.coins,0)} coins${xr.ups.some(x=>x.skip)?' · +1 ⏭️':''}</div>`;
-        sfx.levelup();const s=$('.lvup');if(s){const[x,y]=centerOf(s);burst(x,y,'#b26bff',40,1.4);fountain(x,y,40)}
-        refreshCoins();
-      },900);
-    },1500+stars*300);
+    winCard({me,n,daily,stars,prev,coins,base:coins-parts.reduce((t,p)=>t+p.add,0),parts,chest,m0,ts0,xr,xpGain,world,dstreak,near,troph,streak0,replay3,wallet0});
     refreshHUD();
   },1000);
 }
 /* a copy of the home screen's chest drawing for the win card (ids renamed: the original lives in a hidden screen) */
 function chestSvg(){const s=$('#chestIco svg');return s?s.outerHTML.replace(/cwood/g,'cwoodw').replace(/cgold/g,'cgoldw'):'🎁'}
-function onFail(title,msg){
+function onFail(title,msg,o={}){
   if(cur.over)return;cur.over=true;refreshUndo();sfx.fail();buzz(200);api.meh();
   const me=cur;
+  if(typeof failCard==='function'){setTimeout(()=>cur===me&&failCard(me,title,msg,o),700);return}   // js/rewards.js
   setTimeout(()=>cur===me&&openModal(`<div class="kicker">${me.daily?'Daily challenge':'Level '+me.level}</div><h2>${title}</h2><p>${msg}</p><div class="failtip">💡 Stuck? A hint shows the best next move</div>`,[
     me.daily?{label:'Home',cls:'sec sm',fn:b=>playExit('home',b)}:{label:'Levels',cls:'sec sm',fn:b=>playExit('map',b)},
     {label:'Try again 🔄',cls:'big',fn:b=>playLevel(me.level,{daily:me.daily},b)}],{icon:'😵‍💫',cls:'fail',back:()=>playExit(me.daily?'home':'map')}),700);
@@ -346,7 +304,7 @@ function wiggleTiles(){
 }
 /* enter / leave a level: a quick zoom-and-fade of the screen itself (no coloured cover) */
 function playLevel(n,opts={},from){Trans.stop();startLevel(n,opts)}
-function playExit(to='map',from){Trans.stop();closeModal();exitLevel();show(to)}
+function playExit(to='map',from){Trans.stop();if(typeof rwReset==='function')rwReset();closeModal();exitLevel();show(to)}
 /* visible coin chips count to the new balance (up: 0.4 s with a bump; down: 0.3 s); hidden ones just update */
 function refreshCoins(){
   const to=S.coins;
