@@ -14,7 +14,7 @@ rewards, and levels that feel new (twists) rather than renumbered.
 | Package | Files | State |
 |---|---|---|
 | Groundwork: twist scheduler, level names, stubs, tools/twists.cjs | js/core.js, js/ui.js | done (8e596a8) |
-| Twists: 3 per mode x 6 modes | js/modes/*, css/modes/* | in progress |
+| Twists: 3 per mode x 6 modes | js/modes/*, css/modes/* | tubes + blocks merged; 4 in revision |
 | Identity: intro card, names, map nodes, world theming | js/identity.js, css/identity.css | in progress |
 | Rewards: win sequence, chest reveal, level up, fail card | js/rewards.js, css/rewards.css | in progress |
 | Polish: SVG icons, titles, HUD, menus, board frames | js/icons.js, js/polish.js, css/polish.css, index.html | in progress |
