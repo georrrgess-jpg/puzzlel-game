@@ -9,9 +9,15 @@ const RW={T:[],raf:[],watch:0};
 const rwLight=()=>REDUCED||Q.tier==='low';
 function rwAt(fn,ms){RW.T.push(setTimeout(fn,ms))}
 function rwClear(){RW.T.forEach(clearTimeout);RW.T=[];RW.raf.forEach(cancelAnimationFrame);RW.raf=[]}
+/* quests this clear completed are waiting in the banner queue: one row in the card shows them instead */
+function rwQuestRow(card){
+  const qs=bannerQ.filter(b=>b[1]==='QUEST COMPLETE').slice(0,2);if(!qs.length)return[];
+  const r=el('div','wqst',`<i>📜</i><span><small>QUEST${qs.length>1?'S':''} COMPLETE</small><b>${qs.map(b=>b[2]).join(' · ')}</b></span><em>Claim in Quests</em>`);
+  const after=$('.wtroph',card)||$('.wrows',card);if(after)after.after(r);return qs.map(b=>b[2]);
+}
 /* banners (trophies, quests) wait while a win card plays; the ones the card already showed are dropped */
 function rwRelease(drop){
-  if(drop)for(let i=bannerQ.length-1;i>=0;i--){const b=bannerQ[i];if(drop.lv&&b[1]==='LEVEL UP!'||b[1]==='TROPHY UNLOCKED'&&drop.tr&&drop.tr.includes(b[2]))bannerQ.splice(i,1)}
+  if(drop)for(let i=bannerQ.length-1;i>=0;i--){const b=bannerQ[i];if(drop.lv&&b[1]==='LEVEL UP!'||b[1]==='TROPHY UNLOCKED'&&drop.tr&&drop.tr.includes(b[2])||b[1]==='QUEST COMPLETE'&&drop.qs&&drop.qs.includes(b[2]))bannerQ.splice(i,1)}
   clearInterval(RW.watch);RW.watch=0;
   if(!bannerHold)return;bannerHold=false;pumpBanners();
 }
@@ -184,7 +190,7 @@ function winCard(d){
   const card=$('#modal .card');if(!card)return;
   const q=s=>$(s,card),qa=s=>$$(s,card);
   [['.rmap','Levels'],['.rrep','Replay'],['.rhome','Home']].forEach(([s,l])=>{const b=q(s);if(b){b.setAttribute('aria-label',l);b.title=l}});
-  rwWatch();
+  rwWatch();const qn=rwQuestRow(card);
   let ended=false,sub_=base;const cnt=q('#cntUp'),wal=q('.wbal-n');
   const starHit=i=>{sfx.star(i);buzz(20);const s=qa('.bigstars .sock')[i];if(!s)return;s.classList.add('hit');if(light)return;const[x,y]=centerOf(s);burst(x,y,'#ffd166',22+i*8,1.05+i*.15);ring(x,y,'#ffd166',150+i*30);ring(x,y,'#fff',90,420);
     if(card.animate)card.animate([{transform:'none'},{transform:`translateY(${5+i*2}px) scale(.985)`},{transform:'none'}],{duration:220,easing:'ease-out'})};
@@ -197,6 +203,7 @@ function winCard(d){
   const chestFill=()=>{const f=q('.chfill');if(f)f.style.width=Math.max(3,fillTo*100)+'%';q('.chn').textContent=m1>m0?`${t0}/${t0} ⭐`:`${ts1}/${t0} ⭐`;q('.chtx').textContent=m1>m0?'Star chest unlocked!':`${t0-ts1} star${t0-ts1===1?'':'s'} to next chest`};
   const toBottom=()=>{const b=q('.mbody');if(b&&b.scrollHeight>b.clientHeight+4)b.scrollTo({top:b.scrollHeight,behavior:light?'auto':'smooth'})};
   const trophIn=(k,quiet)=>{const t=qa('.wtr')[k];if(!t||t.classList.contains('on'))return;if(k===0)toBottom();t.classList.add('on');q('.wtroph').classList.add('on');if(quiet)return;sfx.unlock();if(wal&&troph[k])rwCount(wal,+wal.textContent,+wal.textContent+troph[k].r,300,false);const[x,y]=centerOf(t);ring(x,y,'#ffd166',120,520);burst(x,y,'#ffd166',14,.9)};
+  const qstIn=quiet=>{const r=q('.wqst');if(!r||r.classList.contains('on'))return;r.classList.add('on');toBottom();if(!quiet)sfx.good()};
   const flyWallet=()=>{
     const from=q('.wh-coin'),to=q('.wbal .coin');if(!from||!to||!coins)return;
     const[x0,y0]=centerOf(from),[x1,y1]=centerOf(to),N=Math.min(8,3+coins/6|0);let landed=0;
@@ -210,7 +217,7 @@ function winCard(d){
     if(ended)return;ended=true;rwClear();card.classList.add('settled');
     qa('.bigstars .sock.on').forEach(s=>s.classList.add('hit'));
     if(cnt)cnt.textContent=coins;qa('.wmult').forEach((_,k)=>chipIn(k,true));if(q('.whero'))q('.whero').classList.add('done');
-    pipIn(true);breakStreak(true);xpFill();chestFill();qa('.wtr').forEach((_,k)=>trophIn(k,true));
+    pipIn(true);breakStreak(true);xpFill();chestFill();qa('.wtr').forEach((_,k)=>trophIn(k,true));qstIn(true);
     if(wal)wal.textContent=wallet0+coins;
     post();
   };
@@ -226,7 +233,7 @@ function winCard(d){
       if(f){f.style.transition='none';f.style.width='0';void f.offsetWidth;f.style.transition='';f.style.width=S.xp/xpNeed(S.plv)*100+'%'}q('#xpLv').textContent='Lv '+S.plv;q('#xpTxt').textContent=`${S.xp} / ${xpNeed(S.plv)} XP`;rwPop(q('#xpLv'),1.4);nx()})},light?0:300));
     const run=()=>{if(cur!==me)return;const s=steps.shift();if(s)s(run);else ready()};run();
   };
-  const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins;refreshCoins();rwRelease({lv:ups.length>0,tr:troph.map(a=>a.name)});unhold()};
+  const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins;refreshCoins();rwRelease({lv:ups.length>0,tr:troph.map(a=>a.name),qs:qn});unhold()};
   card.addEventListener('pointerdown',e=>{if(!ended&&!e.target.closest('.btn'))end()});
   const unhold=rwHoldButtons(card,()=>end());
   if(light){for(let i=0;i<stars;i++)starHit(i);end();return}
@@ -243,6 +250,7 @@ function winCard(d){
   rwAt(()=>{flyWallet();xpFill()},t+60);t+=420;
   rwAt(chestFill,t);t+=280;
   troph.slice(0,3).forEach((_,k)=>{rwAt(()=>trophIn(k),t);t+=260});
+  if(qn.length){rwAt(()=>qstIn(),t);t+=260}
   rwAt(end,t+60);
 }
 
@@ -294,14 +302,15 @@ function rwSideWin(o){
   const tq=bannerQ.filter(b=>b[1]==='TROPHY UNLOCKED').slice(0,3).map(b=>({ic:b[0],name:b[2],r:+((/\+(\d+) coins/.exec(b[3]||'')||[])[1]||0)}));
   if(tq.length){const rows=q('.wrows'),tr=el('div','wtroph',`<small>${tq.length>1?'NEW TROPHIES':'NEW TROPHY'}</small><div class="wtr-row">${tq.map(a=>`<span class="wtr"><i>${a.ic}</i><b>${a.name}</b><em><i class="coin"></i>${a.r}</em></span>`).join('')}</div>`);
     if(rows)rows.after(tr)}
-  const trIn=quiet=>{const t=q('.wtroph');if(!t||t.classList.contains('on'))return;t.classList.add('on');$$('.wtr',t).forEach(x=>x.classList.add('on'));if(quiet)return;sfx.unlock();const[x,y]=centerOf(t);ring(x,y,'#ffd166',140,520);
+  const qn=rwQuestRow(card);
+  const trIn=quiet=>{const qr=q('.wqst');if(qr)qr.classList.add('on');const t=q('.wtroph');if(!t||t.classList.contains('on'))return;t.classList.add('on');$$('.wtr',t).forEach(x=>x.classList.add('on'));if(quiet)return;sfx.unlock();const[x,y]=centerOf(t);ring(x,y,'#ffd166',140,520);
     const b=q('.mbody');if(b&&b.scrollHeight>b.clientHeight+4)b.scrollTo({top:b.scrollHeight,behavior:'smooth'})};
   /* footer: round back + replay, NEXT names the next puzzle */
   const bs=$$('.mbtns .btn',card);
   if(bs.length===3){[[bs[0],back.ic,back.label,'rmap'],[bs[1],RWI.replay,'Replay','rrep']].forEach(([b,ic,l,c])=>{b.className='btn sec rnd '+c;b.innerHTML=ic;b.setAttribute('aria-label',l);b.title=l});
     bs[2].innerHTML=`<span class="nxm" style="--tc:${next.col||'#ffb03a'}">${next.ic}</span><span class="nxt"><small>${next.small.replace(/^NEXT · /,'<span class="nx-k">NEXT · </span>')}</small><b>${next.name}</b></span><span class="shine"></span>`}
   const cnt=q('.rwcnt'),wal=q('.wbal-n');let ended=false;
-  const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins;refreshCoins();rwRelease({lv:xr.ups.length>0,tr:tq.map(a=>a.name)});unhold()};
+  const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins;refreshCoins();rwRelease({lv:xr.ups.length>0,tr:tq.map(a=>a.name),qs:qn});unhold()};
   const unhold=rwHoldButtons(card,()=>end());
   const post=()=>{const steps=[];
     if(chest)steps.push(nx=>setTimeout(()=>{if(cur===me)openChest({kind:'page',sub:chest.sub,title:chest.title,loot:chest.loot,done:()=>{if(wal)rwCount(wal,+wal.textContent,+wal.textContent+(chest.loot.c||0),500,false);nx()}})},light?0:400));
@@ -318,7 +327,7 @@ function rwSideWin(o){
   rwAt(()=>{const from=q('.wh-coin'),to=q('.wbal .coin');if(base&&from&&to){const[x0,y0]=centerOf(from),[x1,y1]=centerOf(to);for(let i=0;i<5;i++){const c=el('i','coin flycoin');c.style.left=x0-12+'px';c.style.top=y0-12+'px';document.body.appendChild(c);
     c.animate([{transform:'translate(0,0) scale(.6)'},{transform:`translate(${(x1-x0)/2}px,${(y1-y0)/2-50}px) scale(1.15)`,offset:.45},{transform:`translate(${x1-x0}px,${y1-y0}px) scale(.7)`}],{duration:520,delay:i*60,easing:'cubic-bezier(.45,0,.6,1)',fill:'both'}).onfinish=()=>{c.remove();if(i===4){sfx.coin();rwPop(to,1.35)}}}
     rwCount(wal,wallet0,wallet0+base,800,false)}},t);
-  if(tq.length){rwAt(()=>trIn(),t+700);t+=400}
+  if(tq.length||qn.length){rwAt(()=>trIn(),t+700);t+=400}
   rwAt(end,t+650);
 }
 
