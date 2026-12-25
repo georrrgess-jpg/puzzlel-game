@@ -177,9 +177,9 @@ function winCard(d){
     ${troph.length?`<div class="wtroph"><small>${troph.length>1?'NEW TROPHIES':'NEW TROPHY'}</small><div class="wtr-row">${troph.slice(0,3).map(a=>`<span class="wtr"><i>${a.ic}</i><b>${a.name}</b><em><i class="coin"></i>${a.r}</em></span>`).join('')}</div></div>`:''}
     ${stars>prev&&prev>0?`<div class="extra newbest">🏅 New best!</div>`:prev>0&&!daily&&stars<=prev?`<div class="extra">Your best stays ${'★'.repeat(prev)}${'☆'.repeat(3-prev)}</div>`:''}
     ${stars===3?'':near>0?`<p class="nearmiss">So close! Just ${near} move${near>1?'s':''} from ${stars===2?'★★★':'★★'}. Replay?</p>`:'<p class="nearmiss">Replay to chase 3 stars!</p>'}`,
-    daily?[{label:RWI.home,cls:'sec rnd rhome',fn:b=>playExit('home',b)},{label:`<span class="nxm">▶</span><span class="nxt"><small>KEEP PLAYING · LEVEL ${S.unlocked}</small><b>${levelName(S.unlocked)}</b></span>`,cls:'big next',fn:b=>playLevel(S.unlocked,{},b)}]
+    daily?[{label:RWI.home,cls:'sec rnd rhome',fn:b=>playExit('home',b)},{label:`<span class="nxm">▶</span><span class="nxt"><small><span class="nx-k">KEEP PLAYING · </span>LEVEL ${S.unlocked}</small><b>${levelName(S.unlocked)}</b></span>`,cls:'big next',fn:b=>playLevel(S.unlocked,{},b)}]
     :[{label:RWI.map,cls:'sec rnd rmap',fn:b=>playExit('map',b)},{label:RWI.replay,cls:'sec rnd rrep',fn:b=>playLevel(n,{},b)},
-      {label:`<span class="nxm" style="--tc:${ni.col}">${ni.icon}</span><span class="nxt"><small>NEXT · LEVEL ${n+1}</small><b>${levelName(n+1)}</b></span>`,cls:'big next',fn:b=>playLevel(n+1,{},b)}],
+      {label:`<span class="nxm" style="--tc:${ni.col}">${ni.icon}</span><span class="nxt"><small><span class="nx-k">NEXT · </span>LEVEL ${n+1}</small><b>${levelName(n+1)}</b></span>`,cls:'big next',fn:b=>playLevel(n+1,{},b)}],
     {cls:'win rwin',back:()=>playExit(daily?'home':'map')});
   const card=$('#modal .card');if(!card)return;
   const q=s=>$(s,card),qa=s=>$$(s,card);
@@ -299,7 +299,7 @@ function rwSideWin(o){
   /* footer: round back + replay, NEXT names the next puzzle */
   const bs=$$('.mbtns .btn',card);
   if(bs.length===3){[[bs[0],back.ic,back.label,'rmap'],[bs[1],RWI.replay,'Replay','rrep']].forEach(([b,ic,l,c])=>{b.className='btn sec rnd '+c;b.innerHTML=ic;b.setAttribute('aria-label',l);b.title=l});
-    bs[2].innerHTML=`<span class="nxm" style="--tc:${next.col||'#ffb03a'}">${next.ic}</span><span class="nxt"><small>${next.small}</small><b>${next.name}</b></span><span class="shine"></span>`}
+    bs[2].innerHTML=`<span class="nxm" style="--tc:${next.col||'#ffb03a'}">${next.ic}</span><span class="nxt"><small>${next.small.replace(/^NEXT · /,'<span class="nx-k">NEXT · </span>')}</small><b>${next.name}</b></span><span class="shine"></span>`}
   const cnt=q('.rwcnt'),wal=q('.wbal-n');let ended=false;
   const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins;refreshCoins();rwRelease({lv:xr.ups.length>0,tr:tq.map(a=>a.name)});unhold()};
   const unhold=rwHoldButtons(card,()=>end());
@@ -311,7 +311,7 @@ function rwSideWin(o){
     const h=q('.whero');if(h)h.classList.add('done');if(wal)wal.textContent=wallet0+base;trIn(true);post()};
   card.addEventListener('pointerdown',e=>{if(!ended&&!e.target.closest('.btn'))end()});
   if(light){end();return}
-  let t=1250+Math.max(1,stars)*300;
+  let t=1350+Math.max(0,stars-2)*200;   // the count starts as the last stars land
   rwAt(()=>card.classList.add('st-hero','st-rows'),t-250);
   if(base){rwAt(()=>rwCount(cnt,0,base,450),t);t+=520}
   rwAt(()=>{const c=q('.wmult');if(c){c.classList.add('on');sfx.star(1)}},t);t+=200;
@@ -319,7 +319,7 @@ function rwSideWin(o){
     c.animate([{transform:'translate(0,0) scale(.6)'},{transform:`translate(${(x1-x0)/2}px,${(y1-y0)/2-50}px) scale(1.15)`,offset:.45},{transform:`translate(${x1-x0}px,${y1-y0}px) scale(.7)`}],{duration:520,delay:i*60,easing:'cubic-bezier(.45,0,.6,1)',fill:'both'}).onfinish=()=>{c.remove();if(i===4){sfx.coin();rwPop(to,1.35)}}}
     rwCount(wal,wallet0,wallet0+base,800,false)}},t);
   if(tq.length){rwAt(()=>trIn(),t+700);t+=400}
-  rwAt(end,t+800);
+  rwAt(end,t+650);
 }
 
 /* ====================== home: the star chest preview ======================

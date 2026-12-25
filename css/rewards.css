@@ -252,3 +252,24 @@ body.rwfx-on #modal *{animation-play-state:paused !important}
 .cp-row{display:flex;justify-content:center;gap:10px}
 .cp-row .rwcard{width:88px;height:108px}
 .cp-tip{font-size:13.5px !important;color:var(--dim);margin-top:12px !important}
+/* short and narrow phones (iPhone SE class): smaller stars and hero, a two-line level name on NEXT */
+@media (max-height:740px){
+  .card.rwin .bigstars .sock{width:62px;height:62px}.card.rwin .bigstars .sock:nth-child(2){width:76px;height:76px;margin-bottom:10px}
+  .card.rwin .verdict{font-size:25px}.card.rwin .wsub{margin-top:10px}
+}
+@media (max-height:640px){
+  .card.rwin .bigstars .sock{width:52px;height:52px}.card.rwin .bigstars .sock:nth-child(2){width:64px;height:64px;margin-bottom:8px}
+  .card.rwin .verdict{font-size:22px}.wh-coin{width:34px;height:34px}.wh-n{font-size:32px}
+  .card.rwin .wrow{padding:4px 10px}.card.rwin .wstreak{padding:3px 10px}.card.rwin .wrows{gap:5px}
+  .rwc-box{width:150px;height:132px;margin-top:20px}.rwcard{width:84px;height:106px}.rwc-head b{font-size:28px}
+}
+@media (max-width:360px){
+  .mbtns .btn.rnd{width:46px;height:46px}.mbtns .btn.rnd svg{width:23px;height:23px}
+  .card.win.rwin .mbtns,.card.fail.rfail .mbtns{gap:8px !important}
+  .card.rwin .mbtns .btn.next{gap:7px;padding:5px 10px 5px 6px !important;min-height:54px}
+  .btn.next .nxm{width:32px;height:32px;font-size:17px;border-radius:10px}
+  .btn.next .nx-k{display:none}
+  .btn.next .nxt b{font-size:15px;line-height:1.05;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .wstreak{gap:6px}.wpip{width:16px;height:20px}.wsk-l small{letter-spacing:.8px;white-space:nowrap}.wsk-l b{font-size:12px}.wsk-x{font-size:18px}
+  .whero{gap:4px 6px;padding-left:8px;padding-right:8px}.wbal{padding:4px 8px}.wh-n{font-size:38px}.wh-coin{width:40px;height:40px}
+}
