@@ -58,6 +58,7 @@ const JU=(()=>{
   }
   const _show=show;
   show=function(id,o){
+    if(id!=='play')cancelNext();
     const prev=$('.screen.active');_show(id,o);
     if(prev&&prev.id!==id&&id!=='play'){rise(id);if(prev.id!=='play')navPop(id)}
     navPlace(true);
@@ -122,7 +123,8 @@ const JU=(()=>{
   function cbPlace(){
     /* phone: just under the HUD's right end; desktop: centred under the side panel (HUD, tip, coach).
        Absolute inside #play, so it never takes a grid / flex slot. */
-    const h=hud.getBoundingClientRect(),p=play.getBoundingClientRect();if(!h.width)return;
+    let h=hud.getBoundingClientRect();const p=play.getBoundingClientRect();
+    if(!h.width)h=$('#play .topbar').getBoundingClientRect();if(!h.width)return;
     const desk=getComputedStyle(play).display==='grid';
     let top=h.bottom-p.top+4,right=8;
     if(desk){let b=h.bottom;['#instr','#coach'].forEach(q=>{const r=$(q).getBoundingClientRect();if(r.height&&r.left<h.right)b=Math.max(b,r.bottom)});top=b-p.top+26;right=p.right-(h.left+h.right)/2-44}
@@ -200,7 +202,7 @@ const JU=(()=>{
   }
 
   /* ---------- 3. level to level: the old board leaves, the new one lands; the title rolls ---------- */
-  let pend=0,outA=null;
+  let pend=0,outA=null,ttlA=null;
   const _playLevel=playLevel;
   const ttl=$('#ptitle'),psub=$('#psub');
   playLevel=function(n,opts={},from){
@@ -214,18 +216,23 @@ const JU=(()=>{
     closeModal();board.classList.add('jbusy');
     if(outA)try{outA.cancel()}catch(_){}
     outA=A(board,replay?[{transform:'none',opacity:1},{transform:'scale(.9)',opacity:0}]:[{transform:'none',opacity:1},{transform:'translateX(-30%) scale(.9) rotate(-2deg)',opacity:0}],{duration:replay?170:220,easing:'cubic-bezier(.5,0,.9,.5)',fill:'forwards'});
-    A(ttl,[{translate:'0 0',opacity:1},{translate:'0 -.75em',opacity:0}],{duration:180,easing:'ease-in',fill:'forwards'});
+    if(ttlA)try{ttlA.cancel()}catch(_){}
+    ttlA=A(ttl,[{translate:'0 0',opacity:1},{translate:'0 -.75em',opacity:0}],{duration:180,easing:'ease-in',fill:'forwards'});
     setTimeout(()=>{
       if(tk!==pend)return;board.classList.remove('jbusy');
       inTrans=true;try{_playLevel(n,opts,from)}finally{inTrans=false}
       if(outA){try{outA.cancel()}catch(_){}outA=null}
-      ttl.getAnimations&&ttl.getAnimations().forEach(a=>a.cancel());
+      if(ttlA){try{ttlA.cancel()}catch(_){}ttlA=null}
       if(!cur||cur.level!==n)return;
       A(board,replay?[{transform:'scale(.88)',opacity:0},{transform:'scale(1.03)',opacity:1,offset:.65},{transform:'none',opacity:1}]
         :[{transform:'translateX(32%) scale(.92) rotate(2deg)',opacity:0},{transform:'translateX(-2.5%) scale(1.01)',opacity:1,offset:.62},{transform:'none',opacity:1}],{duration:replay?320:420,easing:'cubic-bezier(.2,.8,.3,1)'});
       rollTitle();
     },replay?170:220);
   };
+  /* leaving the level (Back, Levels, Home) while the old board is still sliding out cancels the pending level */
+  function cancelNext(){pend++;[outA,ttlA].forEach(a=>{if(a)try{a.cancel()}catch(_){}});outA=ttlA=null;board.classList.remove('jbusy')}
+  const _playExit=playExit;
+  playExit=function(to,from){cancelNext();return _playExit(to,from)};
   function rollTitle(){
     A(ttl,[{translate:'0 .8em',opacity:0},{translate:'0 -.12em',opacity:1,offset:.65},{translate:'0 0',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.3,1)'});
     A(psub,[{translate:'0 .6em',opacity:0},{translate:'0 0',opacity:1}],{duration:340,delay:90,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'});

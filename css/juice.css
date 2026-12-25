@@ -67,13 +67,18 @@ body[data-scr="play"] .bnav .jind{display:none}
   border-radius:50%;animation:jspark .65s ease-out both}
 @keyframes jspark{0%{opacity:0;transform:scale(.2) rotate(0)}40%{opacity:1;transform:scale(1.2) rotate(45deg)}100%{opacity:0;transform:scale(.6) rotate(90deg)}}
 
+/* a ready tile's red dot gives a little bounce every few seconds (tiles take turns) */
+#home .mtile.on .dot{animation:jdot 4s cubic-bezier(.3,1.4,.5,1) 2s infinite;will-change:transform}
+#home .mtile.on:nth-child(2) .dot{animation-delay:3s}#home .mtile.on:nth-child(3) .dot{animation-delay:4s}#home .mtile.on:nth-child(4) .dot{animation-delay:5s}
+@keyframes jdot{0%,82%,100%{transform:none}86%{transform:translateY(-6px) scale(1.25)}91%{transform:translateY(0) scale(.9,1.1)}95%{transform:scale(1.08,.92)}}
+
 /* ---- 9. map: only nodes near the current one pop in ---- */
 #mapgrid.jmap .node:not(.vin):not(.cur){animation:none}
 
-html.q-low #home .playbtn,html.q-low #home .playbtn .shine::before,html.q-low #home .chest.near .cglow,
+html.q-low #home .playbtn,html.q-low #home .mtile.on .dot,html.q-low #home .playbtn .shine::before,html.q-low #home .chest.near .cglow,
 html.q-low #hudStars svg.jwarn,html.q-low .meter.jtight .mbar::after,html.q-low .jcombo .jcb-in::after{animation:none}
 @media (prefers-reduced-motion:reduce){
-  #home .playbtn,#home .playbtn .shine::before,#home .chest.near .cglow,#hudStars svg.jwarn,.meter.jtight .mbar::after,.jcombo .jcb-in::after,#board [data-jin]{animation:none}
+  #home .playbtn,#home .mtile.on .dot,#home .playbtn .shine::before,#home .chest.near .cglow,#hudStars svg.jwarn,.meter.jtight .mbar::after,.jcombo .jcb-in::after,#board [data-jin]{animation:none}
   .bnav .jind{transition:none}
 }
 #home .playbtn:active,#home .playbtn.jprs{animation:none}
