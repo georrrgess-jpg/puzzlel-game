@@ -56,7 +56,7 @@ const ID_ART=(()=>{
 })();
 
 /* ---------------- the play screen: name, world skin, board frame ---------------- */
-let idRO=null;
+let idRO=null,idRib=null;
 function idFrame(){
   const b=$('#board'),p=[...b.children].find(e=>!e.classList.contains('lvintro'));
   if(!p||!p.offsetWidth){b.style.setProperty('--fo','0');return}
@@ -66,23 +66,39 @@ function idFrame(){
 }
 /* steps a one-line label's font size down until its text really fits (a Range measures the text, not the clipped box) */
 function idShrink(e,min){e.style.fontSize='';const w=e.clientWidth;if(!w)return;const r=document.createRange();r.selectNodeContents(e);
-  let fs=parseFloat(getComputedStyle(e).fontSize);while(r.getBoundingClientRect().width>w-1&&fs>min){fs-=1;e.style.fontSize=fs+'px'}}
+  /* the Range is measured on screen, so undo any transform the element sits under (the play screen scales in) */
+  const k=e.getBoundingClientRect().width/(e.offsetWidth||1)||1;
+  let fs=parseFloat(getComputedStyle(e).fontSize);while(r.getBoundingClientRect().width/k>w-1&&fs>min){fs-=1;e.style.fontSize=fs+'px'}}
 /* long names on narrow phones: the title steps its size down, then the subtitle sheds the mode, the twist's name and
    the word Level (run once per level and on resize, never per frame) */
-let idFitW=0;
+let idFitK='';
+const ID_FS=['f1','f2','f3','f4','f5','f6'];
 function idFit(force){
   const t=$('#ptitle'),s=$('#psub');if(!$('#play').classList.contains('idnamed')||!t.clientWidth)return;
-  if(!force&&idFitW===t.clientWidth)return;idFitW=t.clientWidth;
-  t.style.fontSize='';s.classList.remove('f1','f2','f3');
+  const key=t.clientWidth+'|'+s.parentNode.clientWidth+'|'+t.textContent;if(!force&&idFitK===key)return;idFitK=key;
+  t.style.fontSize='';s.classList.remove(...ID_FS);const lv=$('.idlv',s),tg=$('.idtag',s);
+  if(lv)lv.textContent='Level '+lv.dataset.n;if(tg)tg.textContent=tg.dataset.l;
   idShrink(t,13);
-  for(const k of['f1','f2','f3']){if(s.scrollWidth<=s.clientWidth+1)break;s.classList.add(k)}
+  /* f1 drops the mode, f2 shortens "Level" to "Lv", f3 shows the twist as its icon, f4 shortens the tag ("Finale", "2×"),
+     f5 drops the tag, f6 the twist (every part carries its own leading " · ", so no separator is ever left dangling) */
+  for(const k of ID_FS){if(s.scrollWidth<=s.clientWidth+1)break;s.classList.add(k);
+    if(k==='f2'&&lv)lv.textContent='Lv '+lv.dataset.n;if(k==='f4'&&tg)tg.textContent=tg.dataset.s}
+}
+/* re-fit once the play screen has finished sliding in and once the web font is in (the first pass can run before either) */
+function idRefit(){setTimeout(()=>idFit(true),480);setTimeout(()=>idFit(),1100);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>idFit(true))}
+/* the frame plate needs a few px round the puzzle: the boards size from --bw0/--bh0 (js/ui.js), so take the frame off those */
+function idRoom(){
+  const b=$('#board'),p=$('#play'),w=b.clientWidth,h=b.clientHeight;if(!w)return;
+  const th=p.dataset.world===undefined?0:p.classList.contains('idfin')||p.classList.contains('idbon')?2:1;
+  b.style.setProperty('--bw0',(w-(th?16:0))+'px');b.style.setProperty('--bh0',(h-(th===2?44:th?14:0))+'px');
 }
 function idLevel(c){
   const p=$('#play'),b=$('#board');
   if(idRO){idRO.disconnect();idRO=null}
   p.classList.remove('idfin','idbon','idnamed');
-  $('#ptitle').style.fontSize='';$('#psub').classList.remove('f1','f2','f3');
-  if(c.jig||c.cw){delete p.dataset.world;b.style.setProperty('--fo','0');return}
+  $('#ptitle').style.fontSize='';$('#psub').classList.remove(...ID_FS);
+  if(idRib){idRib.cancel();idRib=null}
+  if(c.jig||c.cw){delete p.dataset.world;b.style.setProperty('--fo','0');idRoom();return}
   const w=c.daily?today()%12:worldOf(c.level)%12;
   p.dataset.world=w;p.style.setProperty('--wc',WCOL[w]);
   p.classList.toggle('idfin',!!c.chal);p.classList.toggle('idbon',!!c.bonus&&!c.chal);
@@ -92,25 +108,39 @@ function idLevel(c){
     const i=INFO[c.type],t=c.twist,nm=c.name||levelName(c.level),tt=$('#ptitle');
     p.classList.add('idnamed');
     tt.textContent=nm;tt.dataset.len=nm.length>17?'xl':nm.length>13?'l':'';
-    const o=t?' opt':'',tag=c.chal?`<span class="idtag fin${o}">World Finale</span>`:c.bonus?`<span class="idtag bon${o}">2× Coins</span>`:'';
-    $('#psub').innerHTML=`<span class="idlv"><span class="w">Level</span><span class="w2">Lv</span> ${c.level}</span>${t?`<span class="idsep"> · </span>${idChip(t,'mini')}`:''}${tag?`<span class="idsep${o}"> · </span>${tag}`:''}<span class="idmode${t||tag?' opt':''}"><span class="idsep"> · </span><span class="si">${i.icon} </span>${i.name}</span>`;
+    const o=t?' opt':'',sep='<span class="idsep"> · </span>',tag=c.chal?'<span class="idtag fin" data-l="World Finale" data-s="Finale">World Finale</span>':c.bonus?'<span class="idtag bon" data-l="2× Coins" data-s="2×">2× Coins</span>':'';
+    $('#psub').innerHTML=`<span class="idlv" data-n="${c.level}">Level ${c.level}</span>${t?`<span class="idg idgt">${sep}${idChip(t,'mini')}</span>`:''}${tag?`<span class="idg idgtag${o}">${sep}${tag}</span>`:''}<span class="idg idmode${t||tag?' opt':''}">${sep}<span class="si">${i.icon} </span>${i.name}</span>`;
   }
   /* the frame plate follows the board's own box (built synchronously by the mode; re-measured when it resizes) */
-  b.style.setProperty('--fo','0');
-  idFitW=0;requestAnimationFrame(()=>{idFrame();idFit(true)});
-  if(window.ResizeObserver){idRO=new ResizeObserver(()=>{idFrame();idFit()});idRO.observe(b);const pz=[...b.children].find(e=>!e.classList.contains('lvintro'));if(pz)idRO.observe(pz)}
+  b.style.setProperty('--fo','0');idRoom();
+  idFitK='';requestAnimationFrame(()=>{idFrame();idFit(true)});idRefit();
+  /* the finale / bonus ribbon stamps onto the frame once the intro card has gone (a one-shot transform, never a sheen loop) */
+  if((c.chal||c.bonus)&&!REDUCED&&Q.tier!=='low'&&b.animate)try{idRib=b.animate([{transform:'scale(2)',opacity:0},{transform:'scale(.9)',opacity:1,offset:.6},{transform:'scale(1)',opacity:1}],
+    {duration:440,delay:c.replay?350:2200,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'backwards',pseudoElement:'::after'})}catch(e){idRib=null}
+  if(window.ResizeObserver){idRO=new ResizeObserver(()=>{idRoom();idFrame();idFit()});idRO.observe(b);const pz=[...b.children].find(e=>!e.classList.contains('lvintro'));if(pz)idRO.observe(pz)}
 }
 
 /* ---------------- intro card, replay chip and the NEW TWIST card ---------------- */
 function idIntro(){
   const c=cur;if(!c||c.jig||c.cw)return false;
   const i=INFO[c.type],L=c.last,t=c.twist,best=c.daily?0:S.stars[c.level]||0;
-  if(c.replay){   // a level played before: a slim chip at the top of the board for 0.9 s (never over the tiles)
-    const b=el('div','lvintro slim idslim',`<div class="lvi-chip" style="--tc:${t?t.col:i.col}"><i>${t?t.ic:i.icon}</i><b>${ID_ESC(c.daily?i.name:c.name)}</b>${c.puz.goalShort?`<em>${c.puz.goalShort}</em>`:L?`<em>★★★ ≤${L.s3}</em>`:''}</div>`);
-    $('#board').appendChild(b);setTimeout(()=>b.classList.add('out'),900);setTimeout(()=>b.remove(),1400);return true;
-  }
+  if(c.replay){idSlim(c);return true}
   if(t&&t.debut&&!idSeen()[c.type+':'+t.id]){idDebut(c);return true}
   idCard(c);return true;
+}
+/* a level played before (or one the NEW TWIST card just introduced): a slim chip over the coach line for 1.2 s, never over the board */
+function idSlim(c){
+  if(!c||cur!==c)return;$$('.lvintro').forEach(e=>e.remove());
+  const i=INFO[c.type],L=c.last,t=c.twist;
+  const b=el('div','lvintro slim idslim',`<div class="lvi-chip" style="--tc:${t?t.col:i.col}"><i>${t?t.ic:i.icon}</i><b>${ID_ESC(c.daily?i.name:c.name)}</b>${c.puz.goalShort?`<em>${c.puz.goalShort}</em>`:L?`<em>★★★ ≤${L.s3}</em>`:''}</div>`);
+  /* phones: over the coach line; when the coach sits in a side panel (desktop), in the gap above the board's frame */
+  const p=$('#play'),co=$('#coach'),pz=[...$('#board').children].find(e=>!e.classList.contains('lvintro'));
+  const yIn=e=>{let y=0;while(e&&e!==p){y+=e.offsetTop;e=e.offsetParent}return e===p?y:NaN};
+  let y=NaN;
+  if(co&&co.offsetHeight){const cr=co.getBoundingClientRect(),br=pz&&pz.getBoundingClientRect();
+    if(br&&br.width&&cr.right<br.left){const top=yIn(pz);if(top>=70)y=top-34}else y=yIn(co)+co.offsetHeight/2}
+  if(y===y)b.style.top=y+'px';
+  $('#play').appendChild(b);setTimeout(()=>b.classList.add('out'),1200);setTimeout(()=>b.remove(),1700);
 }
 function idCard(c){
   if(!c||cur!==c)return;$$('.lvintro').forEach(e=>e.remove());
@@ -139,7 +169,9 @@ function idCard(c){
 }
 function idDebut(c){
   const t=c.twist,i=INFO[c.type],key=c.type+':'+t.id;
-  const got=()=>{idSeen()[key]=true;save();closeModal();setTimeout(()=>idCard(c),220)};
+  /* seen as soon as it opens: closing it any other way (Back, a test's closeModal) never brings it back on a restart */
+  idSeen()[key]=true;save();
+  const got=()=>{closeModal();setTimeout(()=>idSlim(c),220)};
   const demo=typeof t.demo==='function'?t.demo():'';
   openModal(`<div class="rays idrays"></div><div class="wglow idglow"></div><div class="idnew-k">NEW TWIST!</div><h2 style="--twc:${t.col||'#7b61ff'}">${ID_ESC(t.name)}</h2>
     <div class="idnew-m"><span class="idmd" style="--tc:${i.col}"><i>${i.icon}</i>${i.name}</span><span class="idnew-lv">Level ${c.level} · ${ID_ESC(c.name)}</span></div>
@@ -163,7 +195,9 @@ function idNode(b,n,locked){
 }
 function idPick(n){
   const ty=typeFor(n),i=INFO[ty],t=idTwist(n),chal=isChallenge(n),bon=isBonus(n);
-  $('#mpLv').textContent=`${chal?'FINALE · ':bon?'BONUS · ':''}LEVEL ${n} · ${i.name.toUpperCase()}`;
+  /* phones: the red / gold tag on the stars row already says finale or bonus, so the kicker keeps just "LV n · MODE" */
+  const ph=innerWidth<430;
+  $('#mpLv').textContent=`${ph?'':chal?'FINALE · ':bon?'BONUS · ':''}${ph?'LV':'LEVEL'} ${n} · ${i.name.toUpperCase()}`;
   $('#mpName').textContent=levelName(n);
   const tx=$('#mapPanel .mptx');let x=$('#idMpTw');
   if(!x){x=el('div','idmpt');x.id='idMpTw';tx.appendChild(x)}
@@ -172,7 +206,7 @@ function idPick(n){
   if(chip)$('#mpStars').insertAdjacentHTML('beforeend',`<span class="idmpc">${chip}</span>`);
   x.innerHTML=t?`<span>${ID_ESC(t.desc||'')}</span>`:chal?'<span>Bonus coins and a world reward</span>':bon?'<span>Every coin doubled</span>':'';
   x.hidden=!x.innerHTML;
-  idShrink($('#mpName'),13);
+  idShrink($('#mpName'),13);idShrink($('#mpLv'),8);
   $('#mapPanel').classList.toggle('idfin',chal);$('#mapPanel').classList.toggle('idbon',bon&&!chal);
 }
 function idChapter(ch,c){
