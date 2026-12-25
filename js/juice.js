@@ -179,7 +179,7 @@ const JU=(()=>{
   const cbSched=()=>{if(!cbRaf)cbRaf=requestAnimationFrame(()=>{cbRaf=0;cbPlace()})};
   addEventListener('resize',()=>{cbPos='';if(play.classList.contains('active'))cbSched()});
   const _coach=api.coach;
-  api.coach=function(t){_coach.call(api,t);if(cbOn&&!cbDesk)cbSched()};
+  api.coach=function(t){_coach.call(api,t);if(!cbDesk&&play.classList.contains('active'))cbSched()};   // (one rect read in the next frame)
   /* the tier word: a big gradient stamp with a dark outline, at a fixed spot over the board */
   function stamp(w,t){
     const fs=innerWidth<500?44:52,hw=w.length*fs*.34+12,x=clamp(tierP[0],hw,innerWidth-hw),y=clamp(tierP[1],80,innerHeight-80);
@@ -318,6 +318,7 @@ const JU=(()=>{
   let inTrans=false;
   startLevel=function(n,opts){
     cbOut(true);cbPos='';lastM=-1;unhold();
+    $$('.ftxt.jtier,.ftxt.jcf').forEach(e=>e.remove());lastF=null;   // last level's combo words do not linger over the new board
     /* a restart on the play screen (not through playLevel's slide): the fresh board zooms back in */
     const restart=!inTrans&&!REDUCED&&play.classList.contains('active')&&!!cur&&cur.level===n;
     const r=_startLevel(n,opts),me=cur;
