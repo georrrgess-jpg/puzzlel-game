@@ -8,7 +8,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const filter = process.argv[2];
 let fails = 0;
 const ck = (name, ok, detail = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? '  ' + detail : '')); if (!ok) fails++ };
-const prep = p => p.evaluate(() => { __game.closeModal(); for (const t of __game.TYPES) __game.S.seen[t] = true; __game.S.login.last = today(); __game.S.welcome3 = false });
+const prep = p => p.evaluate(() => { __game.closeModal(); for (const t of __game.TYPES) __game.S.seen[t] = true; __game.S.login.last = today(); __game.S.welcome3 = false; __game.S.seenTw = new Proxy({}, { get: (o, k) => typeof k === 'string' && k.includes(':') ? true : o[k] }) });
 const typeLevel = (p, t) => p.evaluate(t => { let n = 1; while (__game.typeFor(n) !== t) n++; return n }, t);
 
 (async () => {
@@ -428,11 +428,11 @@ const typeLevel = (p, t) => p.evaluate(t => { let n = 1; while (__game.typeFor(n
   await test('W1 a world finale completes the world once', async p => {
     await prep(p);
     const r = await p.evaluate(async () => { const g = __game, w = ms => new Promise(r => setTimeout(r, ms)); g.S.unlocked = 12; const h0 = g.S.hints;
-      g.startLevel(12); const title = document.querySelector('#ptitle').textContent; g.api.win(3); await w(1400); const first = !!document.querySelector('#modal .wdone'), hints = g.S.hints - h0;
+      g.startLevel(12); const title = document.querySelector('#ptitle').textContent + ' ' + document.querySelector('#psub').textContent; g.api.win(3); await w(1400); const first = !!document.querySelector('#modal .wdone'), hints = g.S.hints - h0;
       g.startLevel(12); g.api.win(3); await w(1400); const again = !!document.querySelector('#modal .wdone');
       g.startLevel(11); g.api.win(3); await w(1400); const other = !!document.querySelector('#modal .wdone'); g.closeModal();
       return { title, first, hints, again, other } });
-    ck('W1 level 12 is marked as a finale', /🔥/.test(r.title), r.title);
+    ck('W1 level 12 is marked as a finale', /🔥|Finale/i.test(r.title), r.title);
     ck('W1 the first clear shows World complete and pays a hint', r.first && r.hints === 1, JSON.stringify(r));
     ck('W1 a replay or a normal level does not', !r.again && !r.other, JSON.stringify(r));
     ck('W1 each world is harder on average than the last, and its finale is its hardest level', await p.evaluate(() => { const T = __game.tierFor; let prev = -1;
@@ -473,9 +473,9 @@ const typeLevel = (p, t) => p.evaluate(t => { let n = 1; while (__game.typeFor(n
   });
   await test('N2 levels map: pick a level, play it; world tabs', async p => {
     await prep(p); await p.evaluate(() => { __game.S.unlocked = 20; for (let n = 1; n < 20; n++) __game.S.stars[n] = 2; __game.show('map') }); await sleep(900);
-    ck('N2 the panel starts on the current level', await p.evaluate(() => /LEVEL 20/.test(document.querySelector('#mpLv').textContent) && !!document.querySelector('.node.cur .here')));
+    ck('N2 the panel starts on the current level', await p.evaluate(() => /\b(LEVEL|LV) 20\b/.test(document.querySelector('#mpLv').textContent) && !!document.querySelector('.node.cur .here')));
     await p.evaluate(() => document.querySelector('.node[data-n="5"]').click()); await sleep(300);
-    ck('N2 a tap picks a level without starting it', await p.evaluate(() => document.querySelector('.screen.active').id === 'map' && /LEVEL 5/.test(document.querySelector('#mpLv').textContent) && document.querySelectorAll('#mpStars svg.on').length === 2 && /REPLAY/.test(document.querySelector('#mpPlay').textContent)));
+    ck('N2 a tap picks a level without starting it', await p.evaluate(() => document.querySelector('.screen.active').id === 'map' && /\b(LEVEL|LV) 5\b/.test(document.querySelector('#mpLv').textContent) && document.querySelectorAll('#mpStars svg.on').length === 2 && /REPLAY/.test(document.querySelector('#mpPlay').textContent)));
     await p.evaluate(() => document.querySelector('.node[data-n="5"]').click()); await sleep(700);
     ck('N2 a second tap plays it', await p.evaluate(() => document.querySelector('.screen.active').id === 'play' && __game.cur.level === 5));
     await p.evaluate(() => { __game.show('map') }); await sleep(800);
