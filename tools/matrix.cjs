@@ -25,7 +25,7 @@ const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 5) AppleWebKit/537.36 (KHTML, 
     if (filter && !name.includes(filter)) continue;
     const ctx = await browser.newContext(d.desk ? { viewport: { width: d.width, height: d.height }, deviceScaleFactor: d.dpr, serviceWorkers: 'block' } :
       { viewport: { width: d.width, height: d.height }, deviceScaleFactor: d.dpr, isMobile: !d.touch, hasTouch: true, userAgent: UA, serviceWorkers: 'block' });
-    const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
+    const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message+' @ '+(e.stack||'').split('\n').slice(1,4).join(' < ')));
     const dir = path.join(out, name); fs.mkdirSync(dir, { recursive: true });
     await page.goto('http://localhost:' + PORT + '/'); await sleep(1400);
     await page.evaluate(() => { const S = __game.S; S.coins = 3000; S.hints = 5; S.login.last = Math.floor(Date.now() / 864e5); S.welcome3 = false; for (const t of __game.TYPES) S.seen[t] = true; S.unlocked = 60; S.deco = ['sunflower', 'butterfly']; __game.closeModal() });

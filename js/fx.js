@@ -271,7 +271,8 @@ const BG=(()=>{
     }
     if(fps)raf=requestAnimationFrame(step);
   }
-  function wake(){dirty=true;if(!raf)raf=requestAnimationFrame(step)}
+  /* nothing to draw until start() has set the palette (a resize or tab switch can arrive while the page is still loading) */
+  function wake(){if(!pal.bg1)return;dirty=true;if(!raf)raf=requestAnimationFrame(step)}
   addEventListener('resize',size);
   document.addEventListener('visibilitychange',wake);
   Q.on(()=>{if(Math.abs(Q.bgScale-S_)>.01)size();else wake()});
