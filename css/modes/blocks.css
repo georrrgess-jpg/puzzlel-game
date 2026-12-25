@@ -66,3 +66,29 @@ html.q-low .bz.bloom{animation-name:bgBloomLite}
 .bgg{position:fixed;left:0;top:0;z-index:72;pointer-events:none;will-change:transform}
 .bgg .bp{box-shadow:inset 0 -4px 0 #0003,inset 0 3px 0 #ffffff70,0 6px 10px #0007}
 @media (max-height:700px){.bgw{--bw:min(92vw,calc(100dvh - 392px),430px)}}
+/* ---------- twists ---------- */
+/* Stone Garden: grey cobbles with a moss tuft; they never clear, and glint when a line blooms through them */
+.bz.st{border-radius:30% 26% 32% 24%;background:radial-gradient(circle at 34% 28%,#e4ded2,#a7a093 46%,#6e685e 88%);
+  box-shadow:inset 0 -4px 0 #0000004d,inset 0 3px 0 #ffffff55,inset -3px 0 0 #00000022,0 2px 4px #0007}
+.bz.st::before{content:'';position:absolute;left:10%;bottom:8%;width:42%;height:30%;border-radius:60% 60% 40% 40%;pointer-events:none;
+  background:radial-gradient(circle at 40% 70%,#8ccf5a,#4f8f33 70%,transparent 72%);opacity:.9}
+.bz.st::after{content:'';position:absolute;right:20%;top:24%;width:26%;height:10%;border-radius:99px;background:#00000030;transform:rotate(-28deg);pointer-events:none}
+.bz.st.sga{animation:bgStA .6s cubic-bezier(.3,1.6,.5,1) var(--d,0ms) both}
+.bz.st.sgb{animation:bgStB .6s cubic-bezier(.3,1.6,.5,1) var(--d,0ms) both}
+@keyframes bgStA{0%{transform:none}30%{transform:scale(1.14) rotate(-4deg)}60%{transform:scale(.97)}100%{transform:none}}
+@keyframes bgStB{0%{transform:none}30%{transform:scale(1.14) rotate(4deg)}60%{transform:scale(.97)}100%{transform:none}}
+.bz.st.sga::after,.bz.st.sgb::after{inset:0;width:auto;height:auto;border-radius:inherit;transform:none;background:linear-gradient(135deg,#fff0 25%,#fffd 50%,#fff0 75%);animation:bgStGl .6s ease-out var(--d,0ms) both}
+@keyframes bgStGl{0%{opacity:0}35%{opacity:.95}100%{opacity:0}}
+/* Buried Gems: a faceted gem sunk in the soil; under a block it still glows through */
+.bgm{position:absolute;inset:12%;z-index:2;display:block;pointer-events:none;filter:hue-rotate(var(--gh,0deg)) drop-shadow(0 2px 2px #0008);transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .25s}
+.bgm svg{display:block;width:100%;height:100%}
+.bz:not(.f) > .bgm::after{content:'';position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(circle,#bff8ff55,#bff8ff00 65%);z-index:-1}
+.bz.f > .bgm{transform:scale(.62);opacity:.88;filter:hue-rotate(var(--gh,0deg)) drop-shadow(0 0 4px #fff) drop-shadow(0 1px 1px #0009)}
+.bz.bloom > .bgm{opacity:0}
+.bgmf{position:fixed;inset:auto;z-index:68;will-change:transform,opacity;filter:hue-rotate(var(--gh,0deg)) drop-shadow(0 0 8px #bff8ff)}
+/* Creeping Vines: woody soil wrapped in a curling vine with a bud */
+.bz.vn{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M5 36C9 25 20 30 21 19S29 8 33 7' fill='none' stroke='%232c5a1c' stroke-width='6.5' stroke-linecap='round'/%3E%3Cpath d='M5 36C9 25 20 30 21 19S29 8 33 7' fill='none' stroke='%23b8f07a' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M0 0C5-7 14-6 17 0C14 6 5 7 0 0Z' transform='translate%2811 29%29 rotate%28-150%29 scale%28.95%29' fill='%235fbf3a' stroke='%232c5a1c' stroke-width='1.2'/%3E%3Cpath d='M0 0C5-7 14-6 17 0C14 6 5 7 0 0Z' transform='translate%2821 21%29 rotate%28-20%29' fill='%237ed957' stroke='%232c5a1c' stroke-width='1.2'/%3E%3Cpath d='M0 0C5-7 14-6 17 0C14 6 5 7 0 0Z' transform='translate%2821 17%29 rotate%28-160%29 scale%28.85%29' fill='%234fae31' stroke='%232c5a1c' stroke-width='1.2'/%3E%3Cpath d='M27 25l4 1M14 33l-2 3' stroke='%23d6ff9e' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='8' r='4' fill='%23ff6fa3' stroke='%239c2a58' stroke-width='1.2'/%3E%3Ccircle cx='30.8' cy='6.8' r='1.3' fill='%23fff'/%3E%3C/svg%3E") center/94% no-repeat,radial-gradient(circle at 50% 28%,#4f8f33,#1d4416 86%);
+  box-shadow:inset 0 -3px 0 #0005,inset 0 2px 0 #ffffff2c,0 2px 4px #0006,0 0 0 1.5px #7ed95755}
+.bgtend{position:absolute;display:block;pointer-events:none;transform-origin:0 50%;will-change:transform,opacity;
+  background:linear-gradient(90deg,#a5e86a00,#a5e86a 30%,#d9ffb0 60%,#a5e86a00);height:auto;border-radius:99px;clip-path:inset(42% 0 42% 0 round 99px);filter:drop-shadow(0 0 4px #7ed957)}
+.bgtxt small.tw{color:#bff8ff;text-shadow:0 2px 0 #0009,0 0 12px #3ee0ff}
