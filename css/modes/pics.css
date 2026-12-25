@@ -95,24 +95,35 @@
 .ppf.fm{padding:5px;background:linear-gradient(135deg,#fffbe0,#ffc531 30%,#fff2a8 52%,#d08a10 78%,#ffe27a);box-shadow:0 0 0 2px #fff,0 0 0 4px #c07a00,0 0 44px #ffd166,0 14px 30px #0008}
 .ppf.fm .ppsh{inset:5px}
 
-/* Tall Tales: an upright picture's halves carry round tabs (bottom of the top half, top of the bottom half) that meet */
-.pptab{position:absolute;left:50%;width:52%;height:calc(var(--gap)/2 + 9px);translate:-50% 0;background:var(--pc);z-index:3;pointer-events:none;
-  box-shadow:0 0 0 1.5px #fff,0 3px 5px #0006}
-/* a little chevron on the tab points at the half it joins */
-.pptab::after{content:'';position:absolute;left:50%;width:0;height:0;margin-left:-5px;border:5px solid transparent}
-.pptab.dn{top:calc(100% - 9px);border-radius:3px 3px 99px 99px}.pptab.dn::after{top:calc(var(--gap)/2 + 1px);border-top-color:#fff;border-bottom-width:0}
-.pptab.up{bottom:calc(100% - 9px);border-radius:99px 99px 3px 3px}.pptab.up::after{bottom:calc(var(--gap)/2 + 1px);border-bottom-color:#fff;border-top-width:0}
-.pt.pv{z-index:1}
+/* Tall Tales: a tall picture's tiles have frame-coloured side rails with white pinstripes, and a little badge of stacked
+   dots (one per piece of the tower) that is the same on every piece: the order is read from the art */
+.pt.pv{z-index:1;--rp:max(6px,calc(var(--tw)*.09));--ra:calc(var(--rp)*.28);--rb:calc(var(--rp)*.62);padding-left:var(--rp);padding-right:var(--rp);
+  background:linear-gradient(90deg,var(--pc) 0 var(--ra),#fff var(--ra) var(--rb),var(--pc) var(--rb) calc(100% - var(--rb)),#fff calc(100% - var(--rb)) calc(100% - var(--ra)),var(--pc) calc(100% - var(--ra)))}
+.pptw{position:absolute;right:calc(var(--rp) + 3px);top:max(5px,calc(var(--tw)*.07));z-index:3;display:flex;flex-direction:column;gap:max(2px,calc(var(--tw)*.025));pointer-events:none;
+  padding:max(2.5px,calc(var(--tw)*.035));border-radius:max(4px,calc(var(--tw)*.06));background:var(--pc);box-shadow:0 0 0 1.5px #fff,0 2px 4px #0007}
+.pptw b{display:block;width:max(7px,calc(var(--tw)*.1));height:max(4.5px,calc(var(--tw)*.07));border-radius:2px;background:#fff;box-shadow:0 1px 0 #0004}
+.pt.pv.jt .pptw,.pt.pv.jb .pptw{opacity:.55}
+.pppeek svg.p13{width:13px}
+/* a tower pops with its shine running bottom to top */
+.ppf.fv .ppsh::before{top:auto;bottom:-60%;left:-30%;right:-30%;width:auto;height:35%;
+  background:linear-gradient(0deg,transparent,#ffffffd0,transparent);transform:skewY(-14deg);animation-name:ppshineUp;animation-duration:.8s}
+@keyframes ppshineUp{to{transform:translateY(-520%) skewY(-14deg)}}
 
-/* Masterpiece: its nine pieces sit in an ornate gold frame */
+/* Masterpiece: its nine pieces sit in an ornate gold frame (the second masterpiece of a level in platinum) */
 .pt.pm{padding:4px;background:linear-gradient(135deg,#fff8d6,#ffc531 28%,#fff3b0 50%,#c27c08 76%,#ffe07a);box-shadow:0 0 0 1.5px #7a4800,0 2px 5px #0007,0 0 12px #ffc53170}
 .pt.pm .pim{box-shadow:0 0 0 1px #7a4a00}
-/* the crown on every masterpiece tile: a gold medallion at the top edge */
-.ppcrn{position:absolute;left:50%;top:-7px;translate:-50% 0;z-index:3;display:grid;place-items:center;width:20px;height:16px;border-radius:8px;font-style:normal;font-size:11px;line-height:1;
-  background:linear-gradient(#fff3b0,#e0a020);box-shadow:0 0 0 1.5px #7a4800,0 2px 4px #0007;pointer-events:none}
-.pt.pm.jt .ppcrn{opacity:0}
-.pppeek svg.p9{width:39px;box-shadow:0 0 0 2.5px #ffc531,0 0 12px #ffc53190,0 6px 14px #0006}
+.pt.pm.m2{background:linear-gradient(135deg,#ffffff,#b9c8dc 28%,#f2f7ff 50%,#7d8fa8 76%,#e4eefb);box-shadow:0 0 0 1.5px #3c4a60,0 2px 5px #0007,0 0 12px #bcd4ff80}
+.pt.pm.m2 .pim{box-shadow:0 0 0 1px #3c4a60}
+/* the badge on every masterpiece tile: a 3x3 grid of dots with this piece's cell lit, so placing it is never guesswork */
+.pp9{position:absolute;left:max(5px,calc(var(--tw)*.08));top:max(5px,calc(var(--tw)*.08));z-index:3;display:grid;grid-template-columns:repeat(3,1fr);gap:max(1.5px,calc(var(--tw)*.02));pointer-events:none;
+  padding:max(2.5px,calc(var(--tw)*.035));border-radius:max(4px,calc(var(--tw)*.055));background:linear-gradient(#fff6c8,#e6aa2a);box-shadow:0 0 0 1.5px #7a4800,0 2px 4px #0007}
+.pp9 b{display:block;width:max(5.5px,calc(var(--tw)*.075));aspect-ratio:1;border-radius:1.5px;background:#7a480038}
+.pp9 b.on{background:#d0300c;box-shadow:0 0 0 1px #fff,0 0 4px #ff6a2a}
+.m2 .pp9{background:linear-gradient(#ffffff,#a9bad2);box-shadow:0 0 0 1.5px #3c4a60,0 2px 4px #0007}
+.m2 .pp9 b{background:#3c4a6038}.m2 .pp9 b.on{background:#1f5fe0;box-shadow:0 0 0 1px #fff,0 0 4px #5a9aff}
+.pppeek svg.p9{width:39px;box-shadow:0 0 0 2.5px var(--pc),0 0 12px color-mix(in srgb,var(--pc) 60%,transparent),0 6px 14px #0006}
 .pppeek svg.p1{width:19.5px}
+.ppf.fm.m2{background:linear-gradient(135deg,#ffffff,#b9c8dc 30%,#f2f7ff 52%,#7d8fa8 78%,#e4eefb);box-shadow:0 0 0 2px #fff,0 0 0 4px #3c4a60,0 0 44px #bcd4ff,0 14px 30px #0008}
 
 /* Face Down: a card back over the picture (and a plain frame, so its colour gives nothing away) */
 .ppbk{position:absolute;inset:3px;border-radius:6px;opacity:0;pointer-events:none;z-index:2;display:grid;place-items:center;
@@ -123,7 +134,9 @@
   background:radial-gradient(circle at 35% 30%,#fff6c8,#ffc531 55%,#c07a00);box-shadow:0 0 0 2px #fff3,0 2px 6px #0008}
 .pt.down{background:#e9e2ff}
 .pt.down .ppbk{opacity:1}
-/* turning over: the tile spins edge-on and the back is taken off at the halfway point (in script), then it spins back */
-.pt.flpa,.pt.flpb{animation:ppFlipA .38s cubic-bezier(.45,0,.35,1)}.pt.flpb{animation-name:ppFlipB}
-@keyframes ppFlipA{50%{rotate:y 90deg}}@keyframes ppFlipB{50%{rotate:y 90deg}}
+/* turning over: the tile spins edge-on (a Web Animation in script) and the back is taken off at the halfway point */
 .ppqd .pphc{border-style:solid;border-color:#ffd16690;background:linear-gradient(160deg,#8f6dff,#3a1f9e)}
+/* the masterpiece's name: on the picture, above every tile and overlay of the board */
+.ppgl{position:absolute;z-index:45;left:0;top:0;translate:-50% -50%;pointer-events:none;white-space:nowrap;font-weight:800;font-size:25px;color:#fff;
+  text-shadow:0 3px 0 #000b,0 0 6px #000a,0 0 18px #ffd166}
+.ppgl.m2{text-shadow:0 3px 0 #000b,0 0 6px #000a,0 0 18px #bcd4ff}
