@@ -17,7 +17,7 @@ function rwRelease(drop){
 }
 /* a safety net: whatever closed the card (a test, another popup), held banners never stay stuck */
 function rwWatch(){clearInterval(RW.watch);RW.watch=setInterval(()=>{if(!$('#modal.on .card.win')&&!$('.rwfx'))rwRelease()},1000)}
-function rwReset(){rwClear();$$('.rwfx').forEach(e=>e.remove());rwRelease();setTimeout(rwHudStreak,0)}   // startLevel / playExit call this
+function rwReset(){rwClear();$$('.rwfx').forEach(e=>e.remove());document.body.classList.remove('rwfx-on');rwRelease();setTimeout(rwHudStreak,0)}   // startLevel / playExit call this
 /* count a number up on an element (eased), ticking as it goes */
 function rwCount(e,from,to,dur,tick=true){
   if(!e)return;if(rwLight()||dur<=0||from===to){e.textContent=to;return}
@@ -83,11 +83,11 @@ function rwCollect(row){
 }
 /* the overlay shell: dim backdrop with turning light rays above everything (even the win card) */
 function rwOverlay(cls,html){
-  const o=el('div','rwfx '+cls,`<div class="rwc-dim"></div><div class="rwc-rays"></div>${html}`);document.body.appendChild(o);return o;
+  const o=el('div','rwfx '+cls,`<div class="rwc-dim"></div><div class="rwc-rays"></div>${html}`);document.body.appendChild(o);document.body.classList.add('rwfx-on');return o;
 }
 function rwCloseOverlay(o,done){
   if(o._closing)return;o._closing=true;o.classList.add('out');
-  setTimeout(()=>{o.remove();if(done)done()},rwLight()?0:320);
+  setTimeout(()=>{o.remove();if(!$('.rwfx'))document.body.classList.remove('rwfx-on');if(done)done()},rwLight()?0:320);
 }
 
 /* ====================== the shared chest reveal ======================
@@ -285,18 +285,24 @@ function rwSideWin(o){
   if(w){const h=el('div','whero '+(coins?'':'none'),`${base?`<div class="wh-main"><i class="coin wh-coin"></i><b class="wh-n">+<span class="rwcnt">0</span></b></div>`:`<div class="wh-none"><i class="coin"></i><span>Coins already collected</span></div>`}
       <div class="wmults">${xp?`<span class="wmult" style="--mc:#9fe8ff"><i>⭐</i>${xp.textContent}</span>`:''}</div><div class="wbal"><small>BALANCE</small><i class="coin"></i><b class="wbal-n">${wallet0}</b></div>`);
     w.parentNode.parentNode.insertBefore(h,w.parentNode);w.remove()}
+  /* trophies this clear unlocked are waiting in the banner queue: they show in the card instead */
+  const tq=bannerQ.filter(b=>b[1]==='TROPHY UNLOCKED').slice(0,3).map(b=>({ic:b[0],name:b[2],r:+((/\+(\d+) coins/.exec(b[3]||'')||[])[1]||0)}));
+  if(tq.length){const rows=q('.wrows'),tr=el('div','wtroph',`<small>${tq.length>1?'NEW TROPHIES':'NEW TROPHY'}</small><div class="wtr-row">${tq.map(a=>`<span class="wtr"><i>${a.ic}</i><b>${a.name}</b><em><i class="coin"></i>${a.r}</em></span>`).join('')}</div>`);
+    if(rows)rows.after(tr)}
+  const trIn=quiet=>{const t=q('.wtroph');if(!t||t.classList.contains('on'))return;t.classList.add('on');$$('.wtr',t).forEach(x=>x.classList.add('on'));if(quiet)return;sfx.unlock();const[x,y]=centerOf(t);ring(x,y,'#ffd166',140,520);
+    const b=q('.mbody');if(b&&b.scrollHeight>b.clientHeight+4)b.scrollTo({top:b.scrollHeight,behavior:'smooth'})};
   /* footer: round back + replay, NEXT names the next puzzle */
   const bs=$$('.mbtns .btn',card);
   if(bs.length===3){[[bs[0],back.ic,back.label,'rmap'],[bs[1],RWI.replay,'Replay','rrep']].forEach(([b,ic,l,c])=>{b.className='btn sec rnd '+c;b.innerHTML=ic;b.setAttribute('aria-label',l);b.title=l});
     bs[2].innerHTML=`<span class="nxm" style="--tc:${next.col||'#ffb03a'}">${next.ic}</span><span class="nxt"><small>${next.small}</small><b>${next.name}</b></span><span class="shine"></span>`}
   const cnt=q('.rwcnt'),wal=q('.wbal-n');let ended=false;
-  const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins;refreshCoins();rwRelease({lv:xr.ups.length>0})};
+  const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins;refreshCoins();rwRelease({lv:xr.ups.length>0,tr:tq.map(a=>a.name)})};
   const post=()=>{const steps=[];
     if(chest)steps.push(nx=>setTimeout(()=>{if(cur===me)openChest({kind:'page',sub:chest.sub,title:chest.title,loot:chest.loot,done:()=>{if(wal)rwCount(wal,+wal.textContent,+wal.textContent+(chest.loot.c||0),500,false);nx()}})},light?0:400));
     if(xr.ups.length)steps.push(nx=>setTimeout(()=>{if(cur===me)showLevelUp(xr,nx)},light?0:300));
     const run=()=>{if(cur!==me)return;const s=steps.shift();if(s)s(run);else ready()};run()};
   const end=()=>{if(ended)return;ended=true;rwClear();card.classList.add('settled','st-hero','st-rows');if(cnt)cnt.textContent=base;$$('.wmult',card).forEach(c=>c.classList.add('on'));
-    const h=q('.whero');if(h)h.classList.add('done');if(wal)wal.textContent=wallet0+base;post()};
+    const h=q('.whero');if(h)h.classList.add('done');if(wal)wal.textContent=wallet0+base;trIn(true);post()};
   card.addEventListener('pointerdown',e=>{if(!ended&&!e.target.closest('.mbtns'))end()});
   if(light){end();return}
   let t=1250+Math.max(1,stars)*300;
@@ -306,5 +312,26 @@ function rwSideWin(o){
   rwAt(()=>{const from=q('.wh-coin'),to=q('.wbal .coin');if(base&&from&&to){const[x0,y0]=centerOf(from),[x1,y1]=centerOf(to);for(let i=0;i<5;i++){const c=el('i','coin flycoin');c.style.left=x0-12+'px';c.style.top=y0-12+'px';document.body.appendChild(c);
     c.animate([{transform:'translate(0,0) scale(.6)'},{transform:`translate(${(x1-x0)/2}px,${(y1-y0)/2-50}px) scale(1.15)`,offset:.45},{transform:`translate(${x1-x0}px,${y1-y0}px) scale(.7)`}],{duration:520,delay:i*60,easing:'cubic-bezier(.45,0,.6,1)',fill:'both'}).onfinish=()=>{c.remove();if(i===4){sfx.coin();rwPop(to,1.35)}}}
     rwCount(wal,wallet0,wallet0+base,800,false)}},t);
+  if(tq.length){rwAt(()=>trIn(),t+700);t+=400}
   rwAt(end,t+800);
 }
+
+/* ====================== home: the star chest preview ======================
+   The starbar opens a look at the next star chest: what it holds, how far there is to go, and an ALMOST! tag when close. */
+function showChestPreview(){
+  const stars=totalStars(),m=S.milestone,pt=m?msThreshold(m-1):0,t=msThreshold(m),pct=clamp((stars-pt)/(t-pt),0,1),left=t-stars;
+  openModal(`<div class="cprev">${RW_CHEST}</div><div class="kicker">Star chest</div><h2>${left} star${left===1?'':'s'} to go</h2>
+    <div class="cp-bar"><div class="bar"><div style="width:${Math.max(4,pct*100)}%"></div></div><b>${stars} / ${t} ⭐</b></div>
+    <div class="cp-in"><small>INSIDE</small><div class="cp-row"><div class="rwcard in rw-c"><div class="rwcard-in"><span class="rwc-ic"><i class="coin"></i></span><b>+${chestReward(m)}</b><small>COINS</small></div></div></div></div>
+    <p class="cp-tip">Every star you earn fills it. A ★★★ clear moves it fastest, and replays count for new stars.</p>`,
+    [{label:'Close',cls:'sec',fn:closeModal},{label:`Play level ${S.unlocked} ▶`,cls:'big',fn:b=>{closeModal();playLevel(S.unlocked,{},b)}}],{cls:'cpreview',dismiss:closeModal});
+  if(!rwLight()){const c=$('#modal .cprev');if(c)setTimeout(()=>{if(c.isConnected){c.classList.add('wig');sfx.pop(1.1)}},500)}
+}
+function rwHomeChest(){
+  const sb=$('#home .starbar'),ci=$('#chestIco');if(!sb||!ci)return;
+  if(!sb._rw){sb._rw=1;sb.setAttribute('role','button');sb.tabIndex=0;sb.setAttribute('aria-label','Star chest: see what is inside');sb.classList.add('rwtap');
+    sb.addEventListener('click',()=>{sfx.click();showChestPreview()});sb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sfx.click();showChestPreview()}})}
+  const stars=totalStars(),m=S.milestone,pt=m?msThreshold(m-1):0,t=msThreshold(m),near=t-stars<=6||(stars-pt)/(t-pt)>=.85;
+  let tag=$('.rw-almost',ci);if(near&&!tag){tag=el('span','rw-almost','ALMOST!');ci.appendChild(tag)}else if(!near&&tag)tag.remove();
+}
+(()=>{const f=window.renderHome;if(typeof f!=='function')return;window.renderHome=function(){const r=f.apply(this,arguments);try{rwHomeChest()}catch(_){}return r};try{rwHomeChest()}catch(_){}})();

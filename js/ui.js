@@ -20,7 +20,7 @@ const api={
     /* the marker rides a full-width track moved with transform (the compositor slides it; sliding it with left made
        the page lay out and repaint for every frame of the glide, after every move in every mode) */
     $('.mkt',info).style.transform=`translateX(${pct(m)}%)`;
-    if(cur){if(cur.last&&cur.last.m<=s3&&m===s3+1&&!cur.warned&&!cur.over){cur.warned=true;toast('★★★ slipped away! Tap ↩️ Undo or 🔄 Restart to get it back')}cur.last={m,s3,s2}}
+    if(cur){if(cur.last&&cur.last.m<=s3&&m===s3+1&&!cur.warned&&!cur.over){cur.warned=true;toast(S.streak>=2&&!cur.daily?`🔥 Your ×${S.streak} streak is at risk! ↩️ Undo to keep ★★★`:'★★★ slipped away! Tap ↩️ Undo or 🔄 Restart to get it back')}cur.last={m,s3,s2}}
     api.setStars(n);
   },
   win(stars){onWin(stars)},
