@@ -16,20 +16,21 @@ registerMode('tubes',{name:'Sand Tubes',icon:'⏳',col:'#22b8c9',tip:'Tap a tube
 /* ---- twists (from world 2): each one changes what the rack is made of, not just how much sand is in it ----
    mystery: layers below the top are buried under grey '?' sand until they come to the top of their tube
    seal:    one to three filled tubes are capped and wax-sealed until enough other tubes are sorted
-   vials:   one of the two spare tubes is swapped for little vials that hold only one or two layers and must end empty */
+   vials:   both spare tubes are swapped for little vials that hold only one or two layers, but take any colour */
 registerTwist('tubes',{id:'mystery',name:'Hidden Sands',ic:'❓',col:'#8f96b8',noun:'Secrets',
   desc:'Buried layers hide as grey ? sand until they reach the top of their tube.'});
 registerTwist('tubes',{id:'seal',name:'Sealed Tubes',ic:'🔒',col:'#e0475e',noun:'Seals',
   desc:'A sealed tube stays shut until you have sorted the number of tubes on its wax seal.'});
-registerTwist('tubes',{id:'vials',name:'Tiny Vials',ic:'⚗️',col:'#3fd6c6',noun:'Vials',
-  desc:'One spare tube becomes little vials that hold only one or two layers, and they must end empty.'});
+registerTwist('tubes',{id:'vials',name:'Tiny Vials',ic:'🧪',col:'#3fd6c6',noun:'Vials',
+  desc:'The spare tubes become tiny vials: they take any colour, but hold only one or two layers.'});
 MAKERS.tubes=function({R,tier,board,api,twist,TR}){
   const cap=4,nc=Math.min(10,3+Math.floor(tier*.9));
   const TW=twist==='mystery'||twist==='seal'||twist==='vials'?twist:null;
   TR=TR||R;
-  /* spare space: classic is two empty tubes; Tiny Vials keeps one and splits the other into vials (smaller at higher tiers) */
-  const spares=TW==='vials'?(tier<4?[cap,2,2]:tier<9?[cap,2,1]:[cap,1,1]):[cap,cap];
+  /* spare space: classic is two empty tubes; Tiny Vials has no empty tube at all, only vials (fewer slots at higher tiers) */
+  const spares=TW==='vials'?(tier<4?[2,2,2]:tier<9?[2,2,1,1]:[2,1,1,1]):[cap,cap];
   const caps=[...Array(nc)].map(()=>cap).concat(spares);
+  const VMAX=[...new Set(spares.filter(c=>c<cap))].sort().join(' or ');   // what the vials hold, for the coach line
   const uniform=t=>t.length>0&&t.every(v=>v===t[0]);
   const full=(ts,i)=>caps[i]===cap&&ts[i].length===cap&&uniform(ts[i]);
   const doneN=ts=>{let n=0;for(let i=0;i<ts.length;i++)if(full(ts,i))n++;return n};
@@ -40,25 +41,28 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
   const canPourM=(ts,m,a,b)=>{
     if(a===b)return 0;const A=ts[a],B=ts[b];if(!A.length||B.length>=caps[b])return 0;
     if(corks.length&&(lockedAt(m,a)||lockedAt(m,b)))return 0;
-    const col=A[A.length-1];if(B.length&&B[B.length-1]!==col)return 0;
+    const col=A[A.length-1];if(B.length&&B[B.length-1]!==col&&caps[b]===cap)return 0;   // a vial takes any colour
     let run=0;for(let i=A.length-1;i>=0&&A[i]===col;i--)run++;return Math.min(run,caps[b]-B.length);
   };
   const solved=ts=>ts.every((t,i)=>!t.length||full(ts,i));
-  const pourMovesM=(ts,m)=>{
+  const pourMovesM=(ts,m,VS)=>{
     const out=[];
     for(let a=0;a<ts.length;a++)for(let b=0;b<ts.length;b++){
       const cnt=canPourM(ts,m,a,b);if(!cnt)continue;
       if(uniform(ts[a])&&!ts[b].length&&caps[a]===caps[b])continue;   // moving a whole one-colour tube into an equal empty one changes nothing
+      if(VS&&caps[a]<cap&&caps[b]<cap)continue;   // the solver never shuffles sand from vial to vial (players still may)
       out.push([a,b,cnt]);
     }
     return out;
   };
   const doPour=(ts,a,b,cnt)=>{const nx=ts.slice();nx[a]=ts[a].slice(0,ts[a].length-cnt);nx[b]=ts[b].concat(ts[a].slice(ts[a].length-cnt));return nx};
-  const HW=TW==='vials'?3:2;   // heuristic weight: vial boards branch more, so their search leans greedier (classic keeps 2)
+  const HW=TW==='vials'?5:2;   // heuristic weight: vial boards branch much more (any colour goes in a vial), so their search leans greedier (classic keeps 2)
   // weighted A*; tubes of the same size are interchangeable so states are keyed with sorted tubes (a sealed tube keeps its place)
   function solve(start,m0=0,maxNodes=12000){
     const hf=ts=>{let h=0;for(let i=0;i<ts.length;i++){const t=ts[i];if(!t.length)continue;if(caps[i]<cap){h+=t.length;continue}let r=1;while(r<t.length&&t[r]===t[0])r++;h+=t.length-r}return h};
-    const ck=(ts,m)=>{const u=[];let L='';for(let i=0;i<ts.length;i++){if(corks.length&&lockedAt(m,i))L+=i+':'+ts[i].join('')+';';else u.push(caps[i]+ts[i].join(''))}return m+'#'+L+'#'+u.sort().join('|')};
+    /* each tube is one number (its capacity, then one base-11 digit per layer), so a state key is a sorted list of numbers */
+    const ck=(ts,m)=>{const u=[];let L='';for(let i=0;i<ts.length;i++){const t=ts[i];let c=caps[i];for(let k=0;k<t.length;k++)c=c*11+t[k]+1;
+      if(corks.length&&lockedAt(m,i))L+=i+':'+c+';';else u.push(c)}u.sort((x,y)=>x-y);return m+'#'+L+'#'+u.join(',')};
     m0=openM(start,m0);
     const nodes=[{ts:start,m:m0,g:0,p:-1,mv:null}],heap=[[HW*hf(start),0]],seen=new Set([ck(start,m0)]);
     const push=e=>{heap.push(e);let i=heap.length-1;while(i>0){const q=(i-1)>>1;if(heap[q][0]<=heap[i][0])break;[heap[q],heap[i]]=[heap[i],heap[q]];i=q}};
@@ -67,7 +71,7 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
     while(heap.length&&exp++<maxNodes){
       const id=pop()[1],nd=nodes[id];
       if(solved(nd.ts)){const path=[];for(let i=id;nodes[i].p>=0;i=nodes[i].p)path.push(nodes[i].mv);return path.reverse()}
-      for(const[a,b,cnt]of pourMovesM(nd.ts,nd.m)){
+      for(const[a,b,cnt]of pourMovesM(nd.ts,nd.m,true)){
         const nx=doPour(nd.ts,a,b,cnt),m=openM(nx,nd.m),k=ck(nx,m);if(seen.has(k))continue;seen.add(k);
         nodes.push({ts:nx,m,g:nd.g+1,p:id,mv:[a,b]});push([nd.g+1+HW*hf(nx),nodes.length-1]);
       }
@@ -92,7 +96,7 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
       tubes=deal();
     }
   }else if(TW==='vials'){
-    for(let a=0;a<10;a++){t0sol=solve(tubes,0,a<9?8000:20000);if(t0sol)break;tubes=deal()}
+    for(let a=0;a<10;a++){t0sol=solve(tubes,0,a<7?1500:a<9?6000:20000);if(t0sol)break;tubes=deal()}   // most deals solve in a few hundred steps: a hard one is simply dealt again
   }else t0sol=solve(tubes);
   let cm=openM(tubes,0);   // the live seal mask
   /* Hidden Sands: every layer but the top one (top two below tier 3) starts buried */
@@ -104,7 +108,8 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
   /* buried sand costs a few exploring pours, so Hidden Sands gives a little more room for 3 stars */
   const extra=TW==='mystery'?1+Math.floor(nc/3):TW?1:0;
   const s3=par+2+Math.floor(par*.2)+extra,s2=Math.ceil(par*1.7)+5+extra*2;
-  let moves=0,sel=-1,hintPair=null,lastNew=null,lastFrom=-1,lastGhost=null,lastRev=null;
+  let moves=0,sel=-1,hintPair=null,lastNew=null,lastFrom=-1,lastGhost=null,lastRev=null;   // lastRev: the layers uncovered by this pour [{i,j}]
+  const revIn=i=>lastRev?lastRev.filter(r=>r.i===i).map(r=>r.j):[];
   const wrap=el('div','tubes');if(tubes.length<=6)wrap.classList.add('row1');/* one row of tubes: bigger sand (sizes in mobile.css) */board.appendChild(wrap);
   if(TW)wrap.classList.add('tt-'+TW);   // rack-level twist class (tt-, so it never collides with the tw- piece classes)
   const tEls=tubes.map((_,i)=>{const t=el('div','tube'+(caps[i]<cap?' vial':''));if(caps[i]<cap)t.style.setProperty('--cap',caps[i]);t.onclick=()=>tapTube(i);wrap.appendChild(t);return t});
@@ -136,15 +141,15 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
        repaints its sand or creates layers on the spot, which is what made the first selection stutter on phones */
     e.appendChild(el('i','gf-run'));e.appendChild(el('i','gf-ok'))});
   /* Sealed Tubes: a steel cap with a wax seal that counts the tubes still to sort (made once; render only toggles it) */
-  const seals=corks.map(c=>{const T=tEls[c.i],s=el('i','tw-seal','<i class="tw-cap"></i><b></b>');T.appendChild(s);T.appendChild(el('i','tw-bars'));T.classList.add('sealable');return s});
+  const seals=corks.map(c=>{const T=tEls[c.i],s=el('i','tw-seal','<i class="tw-cap"></i><b><i class="tw-lk"></i><span></span></b>');T.appendChild(s);T.appendChild(el('i','tw-bars','<i></i><i></i>'));T.classList.add('sealable');return s});
   /* Tiny Vials: a little tag above each vial says how much it holds */
   tEls.forEach((e,i)=>{if(caps[i]<cap)e.appendChild(el('i','tw-tag','max '+caps[i]))});
   function buildSand(e,t,i){
     e.querySelectorAll('.seg').forEach(x=>x.remove());
     const isNew=j=>lastNew&&lastNew.i===i&&j>=lastNew.from,ghost=lastGhost&&lastGhost.i===i?lastGhost.segs:[];
-    const h=hid[i]||[],rev=lastRev&&lastRev.i===i?lastRev.j:-1;
+    const h=hid[i]||[],rev=revIn(i);
     t.forEach((c,j)=>{
-      const s=el('div','seg'+(isNew(j)?' new':'')+(j===t.length-1&&!ghost.length?' top':'')+(j&&t[j-1]===c&&!h[j]&&!h[j-1]?' same':'')+(h[j]?' hid':'')+(j===rev?' rev':''),h[j]?'?':S.symbols?SYMS[c]:'');
+      const s=el('div','seg'+(isNew(j)?' new':'')+(j===t.length-1&&!ghost.length?' top':'')+(j&&t[j-1]===c&&!h[j]&&!h[j-1]?' same':'')+(h[j]?' hid':'')+(rev.includes(j)?' rev':''),h[j]?'?':S.symbols?SYMS[c]:'');
       s.style.setProperty('--c',h[j]?'#6f748c':TCOL[c]);if(isNew(j))s.style.animationDelay=(FL_RM?0:230)+(j-lastNew.from)*90+'ms';e.appendChild(s)});
     /* sand that just left this tube drains away from the top */
     ghost.forEach((c,k)=>{const s=el('div','seg gone'+(k===ghost.length-1?' top':''));s.style.setProperty('--c',TCOL[c]);s.style.animationDelay=(FL_RM?0:200)+(ghost.length-1-k)*90+'ms';e.appendChild(s)});
@@ -162,7 +167,7 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
     tubes.forEach((t,i)=>{
       const e=tEls[i];
       /* rebuild only when the contents change (or a pour just touched this tube), so selecting another tube never cuts a fill/drain short */
-      const key=t.join('')+(S.symbols?'s':'')+(TW==='mystery'?'/'+(hid[i]||[]).map(Number).join(''):''),fresh=lastNew&&lastNew.i===i?1400:lastGhost&&lastGhost.i===i?(lastRev&&lastRev.i===i?1500:820):0;
+      const key=t.join('')+(S.symbols?'s':'')+(TW==='mystery'?'/'+(hid[i]||[]).map(Number).join(''):''),fresh=lastNew&&lastNew.i===i?1400:lastGhost&&lastGhost.i===i?(revIn(i).length?1300:820):0;
       if(e._k!==key||fresh){e._k=key;buildSand(e,t,i);clearTimeout(e._st);if(fresh)e._st=setTimeout(()=>settle(e),FL_RM?0:fresh)}
       e.classList.toggle('sel',i===sel);
       /* mark the top run of one colour (what a pour would move) on the selected tube */
@@ -179,16 +184,15 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
     if(hintPair){hintPair.forEach((i,k)=>{tEls[i].classList.add('hint');tEls[i].dataset.h=k+1;tEls[i].appendChild(el('div','hn',k+1))})}
     const done=doneN(tubes);
     /* seal numbers: how many more sorted tubes each seal still waits for */
-    seals.forEach((s,k)=>{const b=s.lastChild,v=String(Math.max(1,corks[k].need-done));if(b.textContent!==v)b.textContent=v});
+    seals.forEach((s,k)=>{const b=s.querySelector('span'),v=String(Math.max(1,corks[k].need-done));if(b.textContent!==v)b.textContent=v});
     if(!hintPair&&sel<0){const tl=twistLine(done);if(tl)api.coach(tl);else if(done)api.coach(`🧪 ${done}/${nc} tubes sorted`)}
     api.moves(moves,s3,s2);
   }
   /* the goal line names the twist while it still matters */
   function twistLine(done){
-    if(TW==='mystery'){const n=hid.reduce((a,h)=>a+h.filter(Boolean).length,0);if(n)return`❓ ${n} buried layer${n>1?'s':''} · pour off the tops to dig`}
+    if(TW==='mystery'){const n=hid.reduce((a,h,i)=>a+(full(tubes,i)?0:h.filter(Boolean).length),0);if(n)return`❓ ${n} buried layer${n>1?'s':''} · pour off the tops to dig`}
     if(TW==='seal'){let need=0;corks.forEach((c,k)=>{if(!(cm>>k&1)&&(!need||c.need<need))need=c.need});if(need){const r=need-done;return`🔒 Sort ${r} more tube${r>1?'s':''} to break a seal`}}
-    if(TW==='vials'&&!moves)return '⚗️ Vials hold only a little sand, and must end empty';
-    if(TW==='vials'&&tubes.some((t,i)=>caps[i]<cap&&t.length))return done?`⚗️ ${done}/${nc} sorted · the vials must end empty`:'⚗️ Vials hold only a little sand: they must end empty';
+    if(TW==='vials'&&(!moves||tubes.some((t,i)=>caps[i]<cap&&t.length)))return `🧪 Any colour fits in a vial · max ${VMAX}`;
     return '';
   }
   function denied(a,b){
@@ -212,31 +216,41 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
     const from=sel,col=tubes[from][tubes[from].length-1],stacking=tubes[i].length>0;
     const mv=tubes[from].splice(tubes[from].length-cnt,cnt),oldLen=tubes[i].length;
     /* Hidden Sands: the poured layers are seen on the way out, and the new top of the source tube is dug out */
-    const hf=hid[from]||(hid[from]=[]),ht=hid[i]||(hid[i]=[]),wasHid=hf.splice(hf.length-cnt,cnt).some(Boolean);
+    const hf=hid[from]||(hid[from]=[]),ht=hid[i]||(hid[i]=[]),nHid=hf.splice(hf.length-cnt,cnt).filter(Boolean).length,wasHid=nHid>0;
     for(let k=0;k<cnt;k++)ht.push(false);
-    lastRev=null;if(hf.length&&hf[hf.length-1]){hf[hf.length-1]=false;lastRev={i:from,j:hf.length-1}}
+    lastRev=[];if(hf.length&&hf[hf.length-1]){hf[hf.length-1]=false;lastRev.push({i:from,j:hf.length-1})}
     if(plan&&plan.length&&plan[0][0]===from&&plan[0][1]===i)plan.shift();else plan=null;
     lastNew={i,from:oldLen};tubes[i].push(...mv);lastFrom=from;lastGhost={i:from,segs:mv};
+    /* a tube that is now complete has nothing left to hide: whatever was buried in it is dug out with it */
+    if(full(tubes,i))ht.forEach((h,j)=>{if(h){ht[j]=false;lastRev.push({i,j})}});
+    if(!lastRev.length)lastRev=null;
     sel=-1;moves++;sfx.sand(cnt);buzz(10);
     const geo=pourGeo(from,i,oldLen);   // measured before the board changes, so measuring costs no extra layout
     const pm=cm;cm=openM(tubes,cm);const broke=corks.map((c,k)=>!(pm>>k&1)&&(cm>>k&1)?k:-1).filter(k=>k>=0);
+    broke.forEach(k=>tEls[corks[k].i].classList.add('keep'));   // the cap stays on until the break plays (breakSeal)
     render();api.commit();lastFrom=-1;lastNew=null;lastGhost=null;
     pourAnim(from,i,TCOL[col],cnt,geo);
     if(lastRev)revealFx(lastRev,wasHid);else if(wasHid)setTimeout(()=>{if(api.over())return;sfx.sparkle()},FL_RM?0:300);
+    /* the poured run was longer than the glow showed: buried sand of the same colour came along, and says so */
+    if(wasHid&&!FL_RM){const T=tEls[i];setTimeout(()=>{if(!T.isConnected)return;const r=T.getBoundingClientRect();floatText(r.left+r.width/2,r.top-6,'+'+nHid)},420)}
     lastRev=null;
-    broke.forEach((k,n)=>breakSeal(k,n));
     const finished=full(tubes,i);
+    broke.forEach((k,n)=>breakSeal(k,n,finished));
+    /* a seal now one tube from breaking gives a little pulse */
+    seals.forEach((s,k)=>{if(!(cm>>k&1)&&corks[k].need-doneN(tubes)===1&&!s._p1){s._p1=1;wa(s,[{transform:'none'},{transform:'scale(1.18)'},{transform:'none'},{transform:'scale(1.1)'},{transform:'none'}],{duration:700,delay:FL_RM?0:600,easing:'ease-in-out'})}});
     if(finished){const T=tEls[i],cc=TCOL[tubes[i][0]];setTimeout(()=>{if(!T.isConnected)return;sfx.done();const[x,y]=centerOf(T);flBurst(x,y-T.offsetHeight*.45,cc,26,1.1);flBurst(x,y,'#ffffff',8,.6);flRing(x,y,cc,180);
       if(!FL_RM)T.animate([{filter:'brightness(1)'},{filter:'brightness(1.7)',offset:.25},{filter:'brightness(1)'}],{duration:700})},FL_RM?0:520)}
     if(stacking||finished)api.good(tEls[i],{silent:true});
-    if(solved(tubes))api.win(starsFor(moves,s3,s2));
+    if(solved(tubes)){
+      if(hid.some(h=>h.some(Boolean))){hid=hid.map(h=>h.map(()=>false));render()}   // safety: the finished board never shows '?'
+      api.win(starsFor(moves,s3,s2))}
     else if(!pourMoves(tubes).length){toast('No moves left — try Undo! ↩️');$('#undoBtn').classList.add('glow');setTimeout(()=>$('#undoBtn').classList.remove('glow'),3000)}
   }
   /* a buried layer comes to light: its grey cover flips away once the tube is back on the rack (CSS .seg.rev) */
-  function revealFx(r,also){
-    const T=tEls[r.i],c=TCOL[tubes[r.i][r.j]];
-    setTimeout(()=>{if(!T.isConnected||api.over())return;sfx.sparkle();buzz(6);
-      const s=T.querySelectorAll('.seg:not(.gone)')[r.j];if(!s)return;const[x,y]=centerOf(s);flBurst(x,y,c,also?14:10,.55);flBurst(x,y,'#ffffff',5,.35)},FL_RM?0:880);
+  function revealFx(list,also){
+    const L=list.map(r=>({T:tEls[r.i],j:r.j,c:TCOL[tubes[r.i][r.j]]}));
+    setTimeout(()=>{if(api.over())return;sfx.sparkle();buzz(6);
+      L.forEach(({T,j,c})=>{if(!T.isConnected)return;const s=T.querySelectorAll('.seg:not(.gone)')[j];if(!s)return;const[x,y]=centerOf(s);flBurst(x,y,c,also?14:10,.55);flBurst(x,y,'#ffffff',5,.35)})},FL_RM?0:620);
   }
   /* tapping a sealed tube: it rattles and the seal says how many tubes are still needed */
   function sealNope(i){
@@ -245,16 +259,31 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
     const s=seals[k];if(s)wa(s,[{transform:'none'},{transform:'scale(1.25)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.3,1.6,.5,1)'});
     api.coach(`🔒 Sealed: sort ${r} more tube${r>1?'s':''} to open it`);
   }
-  /* a seal breaks: a copy of the cap and wax pops off spinning while the real one is already hidden (so undo just re-shows it) */
-  function breakSeal(k,n){
-    const T=tEls[corks[k].i],s=seals[k];
-    setTimeout(()=>{if(!T.isConnected||!(cm>>k&1))return;sfx.unlock();buzz(14);   // undone in the meantime: no pop
-      const[x,y]=centerOf(T);flBurst(x,y-T.offsetHeight*.5,'#ffcf5a',22,1);flBurst(x,y-T.offsetHeight*.5,'#e0475e',10,.7);flRing(x,y-T.offsetHeight*.45,'#ffcf5a',150);
-      if(!FL_RM&&s){const f=s.cloneNode(true);f.classList.add('fly');T.appendChild(f);setTimeout(()=>f.remove(),900)}
-      wa(T,[{transform:'none'},{transform:'translateY(-10px) scale(1.04)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,1.6,.5,1)'});
-      api.coach('🔓 Seal broken! That tube is open');
-    },FL_RM?0:900+n*260);
+  /* a seal breaks, in two beats on the tube itself: the lock swells and flashes white, then the cap slides off to one side
+     and the straps drop away. The real pieces stay on (class keep) until then; undo or restart in between just cancels it */
+  let breakT=[],breakA=[];
+  function breakSeal(k,n,after){
+    const T=tEls[corks[k].i],s=seals[k],bars=T.querySelector('.tw-bars');
+    breakT.push(setTimeout(()=>{if(!T.isConnected||!(cm>>k&1)){T.classList.remove('keep');return}   // undone in the meantime: no break
+      if(FL_RM){T.classList.remove('keep');sfx.unlock();api.coach('🔓 Seal broken! That tube is open');return}
+      sfx.bonk();buzz(10);
+      const b=s.querySelector('b'),[x,y]=centerOf(b),seg=parseFloat(getComputedStyle(wrap).getPropertyValue('--seg'))||30,side=corks[k].i%2?1:-1;
+      const A=[];breakA.push(A);const fl=el('i','tw-flash');s.appendChild(fl);
+      A.push(wa(fl,[{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1.1)',offset:.3},{opacity:0,transform:'scale(1.6)'}],{duration:520,easing:'ease-out'}));
+      setTimeout(()=>fl.remove(),560);
+      /* beat 1: swell and crack in place; beat 2: the cap slides off sideways and down, the straps fall, all within the tube's own height */
+      A.push(wa(s,[{transform:'none',opacity:1},{transform:'scale(1.3)',opacity:1,offset:.28,easing:'cubic-bezier(.3,1.6,.5,1)'},{transform:'scale(1.22) rotate('+(side*-6)+'deg)',opacity:1,offset:.42,easing:'cubic-bezier(.5,0,.8,.6)'},
+        {transform:`translate(${side*seg*1.1}px,${seg*1.6}px) rotate(${side*48}deg) scale(.9)`,opacity:0}],{duration:1100,fill:'both'}));
+      if(bars)[...bars.children].forEach((st,j)=>A.push(wa(st,[{transform:'none',opacity:1},{transform:'none',opacity:1,offset:.38},
+        {transform:`translate(${side*(j?-1:1)*seg*.35}px,${seg*(1.2+j*.5)}px) rotate(${(j?-1:1)*side*14}deg)`,opacity:0}],{duration:1050,fill:'both',easing:'cubic-bezier(.5,0,.9,.6)'})));
+      breakT.push(setTimeout(()=>{if(!T.isConnected||!(cm>>k&1))return;sfx.unlock();buzz(14);flBurst(x,y,'#ffd56a',20,.9);flBurst(x,y,'#ffffff',8,.5);flRing(x,y,'#ffd56a',120);
+        T.classList.remove('keep');
+        wa(T,[{transform:'none'},{transform:'translateY(-8px) scale(1.04)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,1.6,.5,1)'});
+        api.coach('🔓 Seal broken! That tube is open')},420));
+      breakT.push(setTimeout(()=>{A.forEach(a=>a&&a.cancel());breakA=breakA.filter(x=>x!==A)},1150));   // the class now hides them: drop the animations' fill
+    },FL_RM?0:(after?980:420)+n*320));
   }
+  const cancelBreaks=()=>{breakT.forEach(clearTimeout);breakT=[];breakA.forEach(A=>A.forEach(a=>a&&a.cancel()));breakA=[];tEls.forEach(e=>e.classList.remove('keep'))};
   /* the source tube lifts, tilts over the target and pours a stream of liquid into it */
   /* where everything is, read while the layout is still the one on screen */
   function pourGeo(from,to,oldLen){
@@ -272,7 +301,7 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
     const th=side*74*Math.PI/180,lip=Math.max(18,h*.12);
     const mx=-side*w*.18,my=-G.bh/2-lip;
     const tx=dx+mx-Math.sin(th)*h/2,ty=dy+my+Math.cos(th)*h/2,deg=th*180/Math.PI;
-    A.style.zIndex=6;
+    A.style.zIndex=20;   // above every cap, seal and tag on the rack while it pours
     const an=A.animate([
       {transform:'translate(0,-22px) rotate(0deg)'},
       {transform:`translate(${tx}px,${ty}px) rotate(${deg}deg)`,offset:.3,easing:'ease-in-out'},
@@ -302,6 +331,7 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
       /* twist fields may be missing (older or hand-made snapshots): buried layers default to seen, seals follow the board */
       hid=tubes.map((t,i)=>t.map((_,j)=>!!(o.hid&&o.hid[i]&&o.hid[i][j])));
       cm=openM(tubes,typeof o.cm==='number'?o.cm:0);
+      cancelBreaks();seals.forEach(s=>{s._p1=0});
       sel=-1;hintPair=null;plan=null;lastNew=null;lastFrom=-1;lastRev=null;render()},
     hint(){
       let m=plan&&plan.length?plan[0]:null;
@@ -310,7 +340,7 @@ MAKERS.tubes=function({R,tier,board,api,twist,TR}){
       sel=-1;hintPair=m;render();clearTimeout(hintT);hintT=setTimeout(()=>{if(hintPair===m&&wrap.isConnected){hintPair=null;render()}},3200);
       return true;
     },
-    destroy(){clearTimeout(hintT);if(rowRO)rowRO.disconnect()}
+    destroy(){clearTimeout(hintT);cancelBreaks();if(rowRO)rowRO.disconnect()}
   };
 };
 
