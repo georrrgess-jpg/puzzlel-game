@@ -114,13 +114,13 @@ const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 5) AppleWebKit/537.36 (KHTML, 
     // the Jigsaw: its hub (with an album page part filled), a 5x5 board mid-play, and its win card
     await closeM(); await page.evaluate(() => { const S = __game.S; S.unlocked = Math.max(S.unlocked, 10); S.jig.intro = true; S.seen.jigsaw = true; for (let n = 1; n <= 5; n++) S.jig.stars[n] = 1 + n % 3; S.jig.next = 6; __game.show('jig') }); await sleep(1100); await check('jig'); await shot('jig');
     await page.evaluate(() => { __game.S.jig.next = 18; __game.startJig(18) }); await sleep(2600); await page.evaluate(() => __game.cur.puz._bot()); await sleep(600); await check('play-jigsaw'); await shot('play-jigsaw');
-    await page.evaluate(() => { const q = __game.cur.puz; for (let k = 0; k < 60 && !__game.cur.locked; k++) q._bot() }); await sleep(3200); await check('jig-win'); await shot('jig-win');
+    await page.evaluate(() => { const q = __game.cur.puz; for (let k = 0; k < 60 && !__game.cur.locked; k++) q._bot() }); await sleep(7000); await check('jig-win'); await shot('jig-win');
     await closeM(); await page.evaluate(() => { __game.S.jig.next = 1; __game.S.jig.stars = {} });
     // crosswords: the book, a puzzle, the clue list, the win card
     await closeM(); await page.evaluate(() => { const S = __game.S; S.cw.intro = true; S.seen.crossword = true; S.cw.stars = { 1: 3, 2: 2, 3: 1 }; S.cw.next = 4; __game.show('cw') }); await sleep(1100); await check('cw'); await shot('cw');
     await page.evaluate(() => __game.startCw(4)); await sleep(1800); await page.evaluate(() => __game.cur.puz._bot()); await sleep(600); await check('play-crossword'); await shot('play-crossword');
     await openAndCheck('cw-clues', () => page.evaluate(() => document.querySelector('#skipBtn').click()));
-    await closeM(); await page.evaluate(() => { for (let k = 0; k < 20 && !__game.cur.over; k++) __game.cur.puz._bot() }); await sleep(3000); await check('cw-win'); await shot('cw-win');
+    await closeM(); await page.evaluate(() => { for (let k = 0; k < 20 && !__game.cur.over; k++) __game.cur.puz._bot() }); await sleep(7000); await check('cw-win'); await shot('cw-win');
     await closeM(); await page.evaluate(() => { __game.S.cw.next = 1; __game.S.cw.stars = {} });
     // popups
     await openAndCheck('settings', () => page.evaluate(() => { __game.show('home'); document.querySelector('#settingsBtn').click() }));
@@ -132,7 +132,7 @@ const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 5) AppleWebKit/537.36 (KHTML, 
     // win card: solve level 1
     await closeM(); await page.evaluate(() => { __game.S.login.last = Math.floor(Date.now() / 864e5); __game.startLevel(1) }); await sleep(2500);
     for (let i = 0; i < 12 && !(await page.evaluate(() => __game.cur.over)); i++) { await page.evaluate(() => { const p = __game.cur.puz; p.hint(); const h = document.querySelector('#board .hint'); if (h) h.click() }); await sleep(250) }
-    await sleep(3800); await check('win'); await shot('win');
+    await sleep(5200); await check('win'); await shot('win');   // the win card plays its reward timeline before its buttons arrive
     console.log((issues.length ? '✗ ' : '✓ ') + name.padEnd(14) + `${d.width}x${d.height}` + (issues.length ? '  ' + issues.length + ' issue(s)' : '  clean') + (errs.length ? '  PAGE ERRORS: ' + errs.join(' | ') : ''));
     issues.forEach(i => console.log(i)); total += issues.length + errs.length;
     await ctx.close();

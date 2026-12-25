@@ -109,6 +109,7 @@ function onJigWin(stars){
   if(S.jig.res&&S.jig.res.n===n)S.jig.res=null;
   const p=jigPage(n);let page=null;
   if(first&&pageDone(p)&&!S.jig.pages[p]){S.jig.pages[p]=1;page=ECON.jig.page;rw.coins+=page.coins;S.hints+=page.hints}
+  const wallet0=S.coins;bannerHold=true;if(typeof rwSnap==='function')rwSnap();   // banners wait for the win card (js/rewards.js)
   S.coins+=rw.coins;const xr=addXP(rw.xp);save();
   emit('jig',{stars});if(rw.coins)emit('coins',rw.coins);
   sfx.win();buzz([30,40,60]);confetti();
@@ -135,8 +136,9 @@ function onJigWin(stars){
     flyPicture(brect,$('#modal .jwpic'),pic.raster||pic.url,pic.frame);
     for(let i=0;i<stars;i++)setTimeout(()=>{if(cur!==me)return;sfx.star(i);const s=$$('.jwst .sock')[i];if(s){s.classList.add('hit');const[x,y]=centerOf(s);burst(x,y,'#ffd166',18,1)}},(i*.3+1.2)*1000);
     if(page)setTimeout(()=>{if(cur!==me)return;sfx.chest();const e=$('#modal .extra.gold');if(e){const[x,y]=centerOf(e);fountain(x,y,30)}},1600);
-    if(rw.coins)setTimeout(()=>{if(cur===me)flyCoins($('.reward .coin'),Math.min(10,3+rw.coins/4|0))},900);
-    if(xr.ups.length)xpBanner(xr);
+    if(typeof rwSideWin==='function')rwSideWin({me,coins:rw.coins,bonus:page?page.coins:0,xr,wallet0,stars,back:{ic:RWI.grid,label:'Gallery'},next:{ic:'🧩',col:'#ffb03a',small:`NEXT · PUZZLE ${nn}`,name:`${nC*nR} pieces`},
+      chest:page?{sub:'ALBUM PAGE COMPLETE',title:`PAGE ${p} CHEST`,loot:{c:page.coins,h:page.hints}}:null});
+    else{if(rw.coins)setTimeout(()=>{if(cur===me)flyCoins($('.reward .coin'),Math.min(10,3+rw.coins/4|0))},900);if(xr.ups.length)xpBanner(xr)}
     refreshHUD();
   },450);
 }

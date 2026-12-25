@@ -70,7 +70,9 @@ function showQuests(still,hit){
     const k=b.dataset.q;let coins;
     if(k==='bonus'){S.quests.bonus=true;coins=ECON.quest.bonus;S.hints+=ECON.quest.bonusHints}
     else{const q=L[+k];if(q.claimed)return;q.claimed=true;coins=q.r;S.stats.quests++;xpBanner(addXP(ECON.quest.xp))}
-    S.coins+=coins;earned(coins);sfx.chest();const[x,y]=centerOf(b);burst(x,y,'#ffd166',30,1.2);flyCoins(b,8);save();checkAch();showQuests(true,k==='bonus'?'bonus':+k);
+    S.coins+=coins;earned(coins);save();
+    if(k==='bonus'&&typeof openChest==='function'){showQuests(true,'bonus');openChest({kind:'quest',sub:'ALL QUESTS DONE',title:'QUEST CHEST',loot:{c:coins,h:ECON.quest.bonusHints},done:checkAch});return}   // js/rewards.js
+    sfx.chest();const[x,y]=centerOf(b);burst(x,y,'#ffd166',30,1.2);flyCoins(b,8);checkAch();showQuests(true,k==='bonus'?'bonus':+k);
   });
 }
 
@@ -171,6 +173,7 @@ function showLogin(){
       if(S.login.last===d){closeModal();return}   // already claimed (a second tap, a key repeat, or another tab)
       const r=LOGIN[idx];S.login={last:d,streak:streak+1};S.stats.bestLogin=Math.max(S.stats.bestLogin,streak+1);
       S.coins+=r.c||0;earned(r.c||0);S.hints+=r.h||0;S.skips+=r.s||0;save();
+      if(idx===6&&typeof openChest==='function'){openChest({kind:'login',sub:'DAY 7 REWARD',title:'WEEKLY CHEST',loot:r,done:()=>{closeModal();checkAch();renderHome()}});return}   // js/rewards.js
       sfx.chest();const now_=$('.day.now');if(now_){const[x,y]=centerOf(now_);burst(x,y,'#ffd166',40,1.4)}flyCoins(now_,10);
       if(now_){
         const nxt=now_.nextElementSibling;

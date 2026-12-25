@@ -75,6 +75,7 @@ function onCwWin(stars){
   if(S.cw.res&&S.cw.res.n===n)S.cw.res=null;
   let bonus=null;const key=cwThemeKey(P.round,P.t);
   if(first&&cwThemeDone(P.round,P.t)&&!S.cw.themes[key]){S.cw.themes[key]=1;bonus=ECON.cw.theme;rw.coins+=bonus.coins;S.hints+=bonus.hints}
+  const wallet0=S.coins;bannerHold=true;if(typeof rwSnap==='function')rwSnap();   // banners wait for the win card (js/rewards.js)
   S.coins+=rw.coins;const xr=addXP(rw.xp);save();
   emit('cw',{stars});if(rw.coins)emit('coins',rw.coins);
   sfx.win();buzz([30,40,60]);confetti();
@@ -100,8 +101,9 @@ function onCwWin(stars){
        {label:`<span class="nx">${NP.theme.icon}</span>Puzzle ${nn} ▶`,cls:'big next',fn:()=>playCw(nn)}],{cls:'win jwin cwwincard',back:()=>playExit('cw')});
     for(let i=0;i<stars;i++)setTimeout(()=>{if(cur!==me)return;sfx.star(i);const s=$$('.jwst .sock')[i];if(s){s.classList.add('hit');const[x,y]=centerOf(s);burst(x,y,'#ffd166',18,1)}},(i*.3+1.2)*1000);
     if(bonus)setTimeout(()=>{if(cur!==me)return;sfx.chest();const e=$('#modal .extra.gold');if(e){const[x,y]=centerOf(e);fountain(x,y,30)}},1600);
-    if(rw.coins)setTimeout(()=>{if(cur===me)flyCoins($('.reward .coin'),Math.min(10,3+rw.coins/4|0))},900);
-    if(xr.ups.length)xpBanner(xr);
+    if(typeof rwSideWin==='function')rwSideWin({me,coins:rw.coins,bonus:bonus?bonus.coins:0,xr,wallet0,stars,back:{ic:RWI.book,label:'Book'},next:{ic:NP.theme.icon,col:NP.theme.col,small:`NEXT · PUZZLE ${nn}`,name:NP.theme.name},
+      chest:bonus?{sub:`${T.name.toUpperCase()} COMPLETE`,title:'THEME CHEST',loot:{c:bonus.coins,h:bonus.hints}}:null});
+    else{if(rw.coins)setTimeout(()=>{if(cur===me)flyCoins($('.reward .coin'),Math.min(10,3+rw.coins/4|0))},900);if(xr.ups.length)xpBanner(xr)}
     refreshHUD();
   },500);
 }
