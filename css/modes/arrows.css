@@ -43,3 +43,88 @@
 .ardot.arl::after{background:#bfffd8}
 .ardot.arlx{background:#ff4f6b38;box-shadow:inset 0 0 0 2px #ff4f6b90}
 .art.arbk{box-shadow:inset 0 -4px 0 #0002,inset 0 2px 0 #ffffff90,0 0 0 3px #ff4f6b,0 4px 0 color-mix(in srgb,var(--ac) 55%,#1a0a2a)}
+
+/* ================= twists ================= */
+/* each twist gives the board its own mood */
+.arw.artw-rocks{background:radial-gradient(120% 100% at 50% 0%,#ffffff26,transparent 60%),linear-gradient(160deg,#5a4a3c,#2e241d)}
+.arw.artw-locks{background:radial-gradient(120% 100% at 50% 0%,#ffe9a826,transparent 60%),linear-gradient(160deg,#4a1f5e,#22102e);box-shadow:inset 0 0 0 2px #ffc83d55,inset 0 -6px 0 #0003,0 18px 36px #0007}
+.arw.artw-swirl{background:radial-gradient(120% 100% at 50% 0%,#b6fff426,transparent 60%),linear-gradient(160deg,#16506a,#0c2a40)}
+.arw.won{box-shadow:inset 0 0 0 2px #ffe08a,0 0 46px #ffd16688,0 18px 36px #0007}
+
+/* Rolling Boulders: one stone material; cracks appear only after a hit; a banded boulder wears an iron strap that snaps off */
+.arrock{position:absolute;left:calc(var(--x)*(var(--cs) + var(--gap)));top:calc(var(--y)*(var(--cs) + var(--gap)));width:var(--cs);height:var(--cs);z-index:2;pointer-events:auto;border-radius:44% 52% 40% 48%/50% 42% 54% 46%;rotate:var(--rr,0deg);scale:var(--rs,1);
+  background:radial-gradient(38% 30% at 34% 28%,#ffffff8c 0,#fff0 100%),radial-gradient(9% 8% at 66% 36%,#5e5248 0 60%,#0000 100%),radial-gradient(7% 6% at 40% 70%,#5e5248 0 60%,#0000 100%),radial-gradient(5% 5% at 74% 64%,#ffffff40 0 60%,#0000 100%),
+    radial-gradient(70% 60% at 70% 82%,#0005,transparent 70%),linear-gradient(155deg,#cdbfac,#988877 55%,#62564b);
+  box-shadow:inset 0 -5px 0 #0003,inset 0 2px 0 #ffffff70,inset -3px 0 6px #0002,0 5px 0 #3b322b,0 8px 12px #0006}
+.arrock.argone{pointer-events:none}
+.arrock::after{content:'';position:absolute;inset:6%;opacity:0;transition:opacity .25s;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 1.5l1.8 5.4-2.6 3.4 3.4 3.2-1.6 4.4 1.4 4.6M11.4 10.4l5.2-1.6 3 1.8M12.2 13.6l-4.8 2.2' stroke='%23ffffff55' stroke-width='3.4' transform='translate(.6 .7)'/%3E%3Cpath d='M10 1.5l1.8 5.4-2.6 3.4 3.4 3.2-1.6 4.4 1.4 4.6M11.4 10.4l5.2-1.6 3 1.8M12.2 13.6l-4.8 2.2' stroke='%232a221c' stroke-width='2.4'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+.arrock.crk::after{opacity:1}
+.arband{position:absolute;left:-4%;right:-4%;top:40%;height:20%;border-radius:4px;pointer-events:none;
+  background:radial-gradient(circle at 16% 50%,#e9edf2 0 9%,#0000 11%),radial-gradient(circle at 84% 50%,#e9edf2 0 9%,#0000 11%),linear-gradient(180deg,#9aa3ad,#56606b 45%,#2f363e);
+  box-shadow:0 2px 0 #0007,inset 0 1px 0 #ffffff80}
+.arrock.arrkhit{animation:arrkhit .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes arrkhit{0%{translate:0 0}20%{translate:var(--hx,0) var(--hy,0);scale:.9 1.05}45%{translate:calc(var(--hx,0)*-.6) calc(var(--hy,0)*-.6);scale:1.04}100%{translate:0 0}}
+.arrock.arin{animation:arrkin .5s cubic-bezier(.3,1.5,.5,1) backwards}
+@keyframes arrkin{from{translate:0 -40px;opacity:0;scale:1.2 .8}60%{opacity:1}}
+.arrock.arbk{box-shadow:inset 0 -5px 0 #0003,0 0 0 3px #ffb02e,0 0 14px #ffb02e99,0 5px 0 #3b322b}
+.archunk{position:absolute;z-index:4;pointer-events:none;left:calc(var(--x)*(var(--cs) + var(--gap)) + var(--cs)*.3);top:calc(var(--y)*(var(--cs) + var(--gap)) + var(--cs)*.3);width:calc(var(--cs)*.38);height:calc(var(--cs)*.34);
+  border-radius:38% 62% 46% 54%/56% 40% 60% 44%;background:linear-gradient(150deg,#cdbfac,#8c7d6d 60%,#5a4f45);box-shadow:inset 0 -2px 0 #0004,inset 0 1px 0 #fff6}
+.archunk:nth-child(2n){border-radius:60% 40% 55% 45%/40% 60% 40% 60%;width:calc(var(--cs)*.3)}
+.ardot.arlr{background:#ffb02e33;box-shadow:inset 0 0 0 2px #ffb02e99}
+.ardot.arlr::after{background:#ffe0a8}
+/* where the shoved boulder will roll */
+.ardot.arlrr{background:#ffb02e1a;box-shadow:inset 0 0 0 2px #ffb02e70}
+.ardot.arlrr::after{width:9px;height:9px;margin:-4.5px;background:#ffd38a99}
+
+/* Lock & Key: each pair has a colour (gold, silver, lime: none is a tile colour) and a glyph cut into both badges */
+.arlock,.arkey{position:absolute;z-index:3;width:45%;height:45%;display:grid;place-items:center;border-radius:50%;pointer-events:none;color:#2a1a0a;
+  background:radial-gradient(70% 70% at 35% 30%,#fffa,transparent 60%),var(--kc);box-shadow:0 0 0 2px #1a0d2a,0 2px 0 3px #0005}
+.arlock{right:2%;top:2%}
+.arkey{left:2%;bottom:2%}
+.arlock svg,.arkey svg{width:84%;height:84%;display:block}
+.art.arlkd .arf,.art.arky .arf{inset:20%}
+.art.arlkd::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:repeating-linear-gradient(135deg,#0000 0 8px,#0000002e 8px 11px);box-shadow:inset 0 0 0 3px #1a0d2a,inset 0 0 0 6px var(--kc),inset 0 0 0 7.5px #1a0d2a80}
+.art.arky{box-shadow:inset 0 -4px 0 #0002,inset 0 2px 0 #ffffff90,0 0 0 2px #1a0d2a,0 0 0 4.5px var(--kk),0 6px 0 1px color-mix(in srgb,var(--ac) 55%,#1a0a2a),0 7px 12px #0005}
+/* a white glow layer: a flash is an opacity fade on it, never a filter */
+.arhl{position:absolute;inset:-6%;border-radius:inherit;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(closest-side,#fffc,#fff6 55%,#fff0)}
+.arhl.arglow{animation:arglow .7s ease-out}
+@keyframes arglow{25%{opacity:1}100%{opacity:0}}
+.arlock.arrat{animation:arrat .46s ease-out}
+@keyframes arrat{15%{rotate:-22deg;scale:1.15}35%{rotate:18deg}55%{rotate:-12deg}75%{rotate:6deg}100%{rotate:0deg}}
+.art.arshk{animation:arshk .4s ease-out}
+@keyframes arshk{20%{translate:-3px 0}40%{translate:3px 0}60%{translate:-2px 0}80%{translate:1px 0}}
+.art.arkh{animation:arkh .7s ease-out}
+@keyframes arkh{30%{scale:1.14}100%{scale:1}}
+.arlock.arpop{animation:arpop .5s cubic-bezier(.3,1.4,.6,1) forwards}
+@keyframes arpop{30%{scale:1.5;rotate:-15deg;opacity:1}100%{scale:.2;rotate:40deg;translate:6px -18px;opacity:0}}
+.art.arfree{animation:arfree .6s ease-out}
+@keyframes arfree{25%{scale:1.12}100%{scale:1}}
+.arkfly{position:absolute;z-index:9;pointer-events:none;left:calc(var(--x)*(var(--cs) + var(--gap)) + var(--cs)*.17);top:calc(var(--y)*(var(--cs) + var(--gap)) + var(--cs)*.17);
+  width:calc(var(--cs)*.66);height:calc(var(--cs)*.66);border-radius:50%;color:#2a1a0a;background:radial-gradient(70% 70% at 35% 30%,#fffa,transparent 60%),var(--kc);box-shadow:0 0 0 2px #1a0d2a,0 0 16px var(--kc),0 4px 6px #0007;opacity:0}
+.arkfly.artrl{box-shadow:none;background:var(--kc)}
+.arkfly svg{width:76%;height:76%;margin:12%;display:block}
+/* held lock or key tile: a dashed line runs to its partner */
+.arlink{position:absolute;z-index:7;pointer-events:none;left:calc(var(--x)*(var(--cs) + var(--gap)) + var(--cs)/2);top:calc(var(--y)*(var(--cs) + var(--gap)) + var(--cs)/2 - 2.5px);
+  width:calc(var(--len,1)*(var(--cs) + var(--gap)));height:5px;transform-origin:0 50%;border-radius:3px;opacity:0;transition:opacity .15s;
+  background:repeating-linear-gradient(90deg,var(--kc,#fff) 0 9px,#0000 9px 15px);filter:drop-shadow(0 0 2px #1a0d2a) drop-shadow(0 0 1px #1a0d2a)}
+.arlink.on{opacity:1}
+.arlink.arlkf{animation:arlkf 1s ease-out}
+@keyframes arlkf{15%,60%{opacity:1}100%{opacity:0}}
+
+/* Swirls: one bold teal turning arrow round the edge; a turn spins the arrow and the ring */
+.art.arsw .arf{inset:19%;transition:rotate .34s cubic-bezier(.3,1.6,.5,1)}
+.art.arsw{box-shadow:inset 0 -4px 0 #0002,inset 0 2px 0 #ffffff90,0 0 0 2.5px #3ee0c8,0 0 12px #3ee0c870,0 4px 0 color-mix(in srgb,var(--ac) 55%,#1a0a2a),0 7px 10px #0005}
+.arsv{position:absolute;inset:2%;width:96%;height:96%;color:#3ee0c8;pointer-events:none;filter:drop-shadow(0 0 1.5px #063b35) drop-shadow(0 1px 0 #063b35)}
+.art.arspin{animation:arspin .38s cubic-bezier(.3,1.6,.5,1)}
+@keyframes arspin{0%{scale:.88}55%{scale:1.08}100%{scale:1}}
+/* held swirl that will turn: a ghost arrow at its next direction */
+.argh{position:absolute;inset:19%;pointer-events:none;opacity:0;transition:opacity .12s}
+.argh .aa{fill:#ffffffb0;stroke:#fff;stroke-width:1.4;stroke-dasharray:3.2 2.2;stroke-linejoin:round;filter:drop-shadow(0 0 2px #0b6b60)}
+.art.arsw.arpv{box-shadow:inset 0 -4px 0 #0002,inset 0 2px 0 #ffffff90,0 0 0 3px #fff,0 0 16px #3ee0c8,0 4px 0 color-mix(in srgb,var(--ac) 55%,#1a0a2a)}
+.art.arpv .argh{opacity:.95}
+.art.arpv .arf{opacity:.12}
+.ardot.arlt{background:#3ee0c838;box-shadow:inset 0 0 0 2px #3ee0c8b0}
+.ardot.arlt::after{background:#c8fff6}
+.art.arsw.arbk,.art.arky.arbk{box-shadow:inset 0 -4px 0 #0002,inset 0 2px 0 #ffffff90,0 0 0 3px #ff4f6b,0 4px 0 color-mix(in srgb,var(--ac) 55%,#1a0a2a)}

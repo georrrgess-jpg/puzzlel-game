@@ -63,3 +63,110 @@
   radial-gradient(circle at 50% 30%,#7a5030,#4a2e18 85%);box-shadow:inset 0 0 0 2px #5a9a44,inset 0 5px 9px #0009,inset 0 -2px 0 #ffffff1a,0 2px 0 #00000045}
 .mg.tg{box-shadow:0 0 0 3px #fff,0 0 20px var(--acc),inset 0 0 0 2.5px #6ab250,inset 0 3px 8px #000a}
 .mg.sel{box-shadow:0 0 0 3px var(--acc),0 0 16px color-mix(in srgb,var(--acc) 60%,transparent),inset 0 0 0 2.5px #6ab250,inset 0 3px 8px #000a}
+
+/* ---------- level twists (js/modes/merge.js) ---------- */
+/* a counter pill on the ladder: rocks or ice left */
+.mgtc{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:2px 8px 2px 6px;border-radius:99px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff22;font-size:14px;line-height:1.4}
+.mgtc b{font-size:13px;color:#fff;min-width:.8em;text-align:center}
+.mgl.tcdone .mgtc{background:#5ad27a40;box-shadow:inset 0 0 0 1px #8ff0a0aa}
+.mgl.tcdone .mgtc b{font-size:0}.mgl.tcdone .mgtc b::after{content:'✓';font-size:13px;color:#a8ffb8}
+/* the hint's target cell (where to drop) gets a dashed ring and an arrow instead of a second finger */
+.mg.hint[data-h="2"]{outline:3px dashed #ffffffe0;outline-offset:2px}
+.mg.hint[data-h="2"]::after{content:'⬇';right:auto;bottom:auto;left:50%;top:-24px;margin-left:-.4em;font-size:22px;font-weight:900;color:#fff;text-shadow:0 0 8px var(--acc),0 2px 2px #0008}
+.tw-rocks .mg.hint[data-h="2"]{outline-color:#f0d6a8}
+.tw-frost .mg.hint[data-h="2"]{outline-color:#9fe8ff}
+
+/* Rocky Soil: a stony, packed bed under each rock; dots show the hits left */
+.mg.rock{cursor:not-allowed;background:
+  radial-gradient(circle at 30% 70%,#ffffff10 0 2px,transparent 3px),radial-gradient(circle at 75% 30%,#00000030 0 2.5px,transparent 3.5px),
+  radial-gradient(circle at 20% 25%,#ffffff12 0 1.5px,transparent 2.5px),radial-gradient(circle at 62% 78%,#ffffff0e 0 2px,transparent 3px),
+  radial-gradient(circle at 50% 35%,#5c544c,#2c2622 85%);
+  box-shadow:inset 0 0 0 2px #7a7066,inset 0 5px 9px #000b,0 2px 0 #00000045}
+.mgrk{inset:-2%;transform-origin:50% 90%}
+.mbrock{filter:drop-shadow(0 2px 2px #0006)}
+.mgpip{position:absolute;left:0;right:0;bottom:5%;display:flex;justify-content:center;gap:4px;z-index:2;pointer-events:none}
+.mgpip b{width:clamp(7px,2vw,10px);aspect-ratio:1;border-radius:50%;background:#fff1d2;box-shadow:0 0 0 1.5px #3a2e24,0 1px 3px #000a}
+.mgpip b:nth-child(2){background:#c6f08e}
+/* a cleared rock leaves a warm glow on the fresh soil (an overlay that only fades its opacity) */
+.mgfr{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;opacity:0;will-change:opacity;box-shadow:inset 0 0 0 2px #e8dccb,inset 0 0 18px #ffe9c890}
+.mgcrumble{z-index:74}
+/* a cell next to a rock glows faintly while you hold a twin, so it is clear where a merge will crack it */
+.tw-rocks .mg.twin.byrock{box-shadow:inset 0 0 0 2.5px #fff,0 0 0 2px #e8c890,0 0 18px #ffd59a}
+
+/* Frost Garden: a block of clear ice over the plant, rimed at the corners, with a countdown to the next spread */
+.mg.ice{cursor:not-allowed}
+.mg.ice .mgi{filter:saturate(.9)}
+.mgice{position:absolute;inset:4%;border-radius:24%;pointer-events:none;z-index:2;
+  background:linear-gradient(155deg,#f4feffb0 0%,#cdf3ff58 14%,#a8e2f830 32%,#8fd6f524 58%,#b4e8fb50 84%,#e8faffa8 100%);
+  box-shadow:inset 0 0 0 2px #effcffd8,inset 0 0 0 4px #8fd6f550,inset 0 -6px 10px #4aa8e050,inset 0 5px 8px #ffffff70,0 0 12px #9fe8ff60}
+.mgice::before{content:'';position:absolute;inset:0;border-radius:inherit;
+  background:radial-gradient(circle at 0 0,#fff 0 7%,#ffffffb0 11%,#fff0 24%),radial-gradient(circle at 100% 0,#fff 0 5%,#ffffff90 9%,#fff0 19%),
+    radial-gradient(circle at 0 100%,#ffffffd8 0 5%,#ffffff70 9%,#fff0 18%),radial-gradient(circle at 100% 100%,#fff 0 7%,#ffffffb0 11%,#fff0 24%),
+    repeating-linear-gradient(60deg,#ffffff00 0 9px,#ffffff26 9px 10px,#ffffff00 10px 19px)}
+.mgice::after{content:'';position:absolute;left:14%;top:10%;width:18%;height:50%;border-radius:40%;background:linear-gradient(180deg,#ffffffc8,#ffffff00);transform:rotate(28deg)}
+.mgice>b{position:absolute;right:-9%;top:-10%;display:flex;align-items:center;gap:1px;padding:1px 5px 1px 4px;border-radius:99px;z-index:1;
+  background:linear-gradient(180deg,#3aa0e0,#1b6fa8);color:#fff;font-size:clamp(9px,2.6vw,12px);font-weight:800;line-height:1.35;box-shadow:0 0 0 1.5px #e2f7ff,0 2px 4px #0006}
+.mgice>b s{text-decoration:none}
+.mgice.soon>b{background:linear-gradient(180deg,#ff6fa0,#d8336e);animation:mgSoon .5s ease-in-out 4 alternate}
+@keyframes mgSoon{to{transform:scale(1.25)}}
+.mgcrk{position:absolute;inset:6%;width:88%;height:88%;opacity:0;transition:opacity .15s;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #2a88c8)}
+.mg.ice.twin .mgcrk{opacity:.45}
+.mg.ice.tg .mgcrk{opacity:1}
+.mgshard{will-change:transform,opacity;background:repeating-conic-gradient(from 12deg,#ffffffe0 0 14deg,#bff3ff70 14deg 40deg,#ffffff00 40deg 62deg);box-shadow:none}
+.mgshard::before,.mgshard::after{display:none}
+.tw-frost .mg.twin.ice{box-shadow:inset 0 0 0 2.5px #fff,0 0 0 2px #7fd8ff,0 0 22px #9fe8ff}
+
+/* Florist Order: a paper ticket of plants to deliver; each slot names its stage */
+.mgl.mgord{gap:8px;padding:8px 16px 6px 14px;border-radius:14px;background:linear-gradient(180deg,#fff8ec,#f6e6cf);align-items:flex-start;
+  box-shadow:0 0 0 1.5px #e9cfa6,0 6px 14px #0006,inset 0 -3px 0 #e6cfae;position:relative;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.5,.5,1)}
+.mgl.mgord::before,.mgl.mgord::after{content:'';position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--bg2,#2d1b4e)}
+.mgl.mgord::before{left:-6px}.mgl.mgord::after{right:-6px}
+.mgord .mgt{align-self:center;color:#b0507e;margin-right:2px;font-size:12px}
+.mgl.mgord.dropok{box-shadow:0 0 0 2.5px #ff8fba,0 0 22px #ff8fbaa0,0 6px 14px #0006,inset 0 -3px 0 #e6cfae}
+.mgl.mgord.dropon{transform:scale(1.07)}
+.mgl.mgord.odone{box-shadow:0 0 0 2.5px #5ad27a,0 0 26px #8ff0a0a0,0 6px 14px #0006,inset 0 -3px 0 #e6cfae}
+.mgos{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:clamp(38px,10.4vw,48px)}
+.mgoi{position:relative;display:block;width:100%;aspect-ratio:1;box-sizing:border-box;padding:3px;border-radius:50%;background:#7a4a2a14;outline:2px dashed #c79a7a;outline-offset:1px}
+.mgoi .mbi{opacity:.85;filter:grayscale(.25)}
+.mgos em{font-style:normal;font-size:10.5px;font-weight:800;line-height:1;color:#7a4a3a;white-space:nowrap}
+.mgos b{position:absolute;right:-5px;bottom:-4px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff;
+  background:#3bbf6a;box-shadow:0 0 0 2px #fff8ec;opacity:0;transform:scale(.3);transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.mgos.got .mgoi{background:#ff8fba40;outline:2px solid #ff8fba}
+.mgos.got .mbi{opacity:1;filter:none}
+.mgos.got em{color:#2f9a58}
+.mgos.got b{opacity:1;transform:none}
+.mgos.hint{animation:mgSlotH .55s ease-in-out infinite alternate}
+@keyframes mgSlotH{to{transform:scale(1.18)}}
+.mgfly{z-index:75}
+/* a plant the ticket wants wears a little bouquet tag */
+.tw-order .mg.dlv:not(.sel):not(.tg):not(.twin):not(.hint){box-shadow:inset 0 0 0 2.5px #ff8fba,inset 0 5px 9px #0009,0 0 14px #ff8fba80}
+.tw-order .mg.dlv::before{content:'💐';position:absolute;left:-6%;top:-8%;font-size:clamp(13px,3.8vw,19px);z-index:4;pointer-events:none;filter:drop-shadow(0 1px 2px #0009)}
+.mgchain{display:flex;align-items:center;gap:2px;margin-top:-5px;padding:2px 10px 2px 9px;border-radius:99px;background:#0000002e;box-shadow:inset 0 0 0 1px #ffffff12;
+  font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--dim)}
+.mgchain>span:first-child{margin-right:4px}
+.mgcs{width:clamp(17px,4.8vw,22px);aspect-ratio:1}
+.mgchain i{font-style:normal;font-size:12px;opacity:.6}
+/* the ticket and the chain take a little more height than the ladder */
+.tw-order .mgb{--ms:min(calc(var(--bw0,92vw) - 8px),calc(var(--bh0,60vh) - 118px),440px)}
+@media (min-width:860px) and (min-height:480px) and (min-aspect-ratio:5/4){
+  .tw-order .mgb{--ms:min(calc(var(--bw0,60vw) - 8px),calc(var(--bh0,70vh) - 150px),760px)}
+  .mgos{width:66px}.mgos em{font-size:13.5px}.mgord .mgt{font-size:15px}.mgos b{width:24px;height:24px;font-size:14px}.mgl.mgord{gap:12px;padding:10px 20px 8px 18px}
+  .mgcs{width:28px}.mgchain{font-size:12px}
+  .tw-order .mg.dlv::before{font-size:30px}
+  .mgice>b{font-size:15px;padding:2px 7px 2px 6px}.mgpip b{width:12px}
+}
+
+/* how-to twist pages */
+.mgdc .mgice{inset:4px}
+.mgdc .mgice>b{display:none}
+.mgdr .mbi{inset:1px}
+.mgdrub{background:radial-gradient(circle at 50% 30%,#80593a,#4b2f1c 80%);box-shadow:inset 0 0 0 2px #e8dccb,inset 0 0 14px #ffe9c890}
+.mgdlv::before{content:'💐';position:absolute;left:-6px;top:-8px;font-size:15px;z-index:2}
+.mgdt{display:flex;align-items:center;padding:6px 10px;border-radius:12px;background:linear-gradient(180deg,#fff8ec,#f6e6cf);box-shadow:0 0 0 1.5px #e9cfa6}
+.mgdt .mgos{width:40px}
+.mgdt.pop .mgos{animation:mgDemoPop .7s cubic-bezier(.3,1.7,.5,1) both}
+/* thick ice: a deeper, frostier block with a double rim; cracked ice keeps its hairlines */
+.mgice.thick{background:linear-gradient(155deg,#f4feffd0 0%,#cdf3ff78 14%,#a8e2f848 32%,#8fd6f540 58%,#b4e8fb78 84%,#e8faffc8 100%);
+  box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 5px #7fcff2a0,inset 0 0 0 7px #ffffff90,inset 0 -6px 10px #2a88c870,0 0 14px #9fe8ff90}
+.mg.ice:has(.thick) .mgi{filter:saturate(.8)}
+.mgice.cracked .mgcrk{opacity:.7}
