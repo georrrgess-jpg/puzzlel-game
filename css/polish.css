@@ -21,7 +21,7 @@
 .bn .block .svi{width:15px;height:15px}
 .bn.lock i[data-ic]{opacity:.42;filter:none}
 /* shop tabs */
-.stab i[data-ic]{font-size:0;display:grid;place-items:center;width:28px;height:28px;border-radius:50%}
+.stab i[data-ic]{font-size:0;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}
 .stab i .svi{width:20px;height:20px}
 .stab.on i[data-ic]{background:#3a1a00;box-shadow:inset 0 2px 3px #0008,0 1px 0 #ffffff80}
 
@@ -54,7 +54,7 @@
 .wbanner .wtx{position:relative}
 .chapter.locked .wbanner{opacity:1}
 .chapter.locked .wbanner .wtx b{color:#e4dcff !important;-webkit-text-fill-color:#e4dcff}
-.wbanner .wtx::before{content:'';position:absolute;inset:-14px -40px -10px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,#0a0620c8,#0a062080 55%,transparent);pointer-events:none}
+.wbanner .wtx::before{content:'';position:absolute;inset:-14px -6px -10px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,#0a0620c8,#0a062080 55%,transparent);pointer-events:none}
 
 /* ---------------- 4. play HUD hierarchy ---------------- */
 /* the coach line: dark glass with a gold edge (the stars are the loudest thing, not the tip) */
@@ -214,3 +214,4 @@
 .day.big i.dart{height:50px}
 .quest .qi.qsvg .svi{width:30px;height:30px}
 .tart.n1 .svi{left:14%;top:12%;width:72%;height:72%}
+@media (max-width:360px){.stab i[data-ic]{display:none}}
