@@ -28,10 +28,10 @@ const JU=(()=>{
   document.addEventListener('pointercancel',()=>release(false),{passive:true,capture:true});
 
   /* ---------- 2. screen transitions: content rises in with a stagger; the nav pill slides between tabs ---------- */
-  const RISE={home:'#home .hometop,#home .homemain>*',map:'#map>*',shop:'#shop>*',jig:'#jig>*,#jig .jghub>*',cw:'#cw>*'};
+  const RISE={home:'#home .hometop,#home .homemain>*',map:'#map>.topbar,#map>.wtabs,#map>.mappanel',shop:'#shop>*',jig:'#jig>*,#jig .jghub>*',cw:'#cw>*'};
   function rise(id){
     if(cheap()||!RISE[id])return;
-    const els=$$(RISE[id]).filter(e=>e.children.length||e.textContent.trim()).slice(0,9);
+    const els=$$(RISE[id]).filter(e=>e.firstChild).slice(0,9);   // (no layout reads: this runs in the frame that builds the screen)
     els.forEach((e,i)=>A(e,[{translate:'0 22px',opacity:0},{translate:'0 -3px',opacity:1,offset:.7},{translate:'0 0',opacity:1}],
       {duration:440,delay:40+i*48,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'}));
   }
@@ -44,14 +44,17 @@ const JU=(()=>{
     ind.style.boxShadow=cs.boxShadow;ind.style.borderRadius=cs.borderRadius;
     nav.prepend(ind);nav.classList.add('jnav');indK='';navPlace(false);
   }
-  /* measured right after the screen switch (that frame lays out anyway), so the pill starts sliding with the swap */
+  /* the tabs' boxes are measured once (and after a resize), never while a screen is being built */
+  let tabs=null;
+  function navMeasure(){tabs={};$$('#nav .bn').forEach(b=>{if(b.offsetWidth)tabs[b.dataset.nav]=[b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight]});if(!Object.keys(tabs).length)tabs=null}
   function navPlace(anim){
-    const b=$('#nav .bn.on');if(!b||!b.offsetWidth||!nav.classList.contains('jnav'))return;
-    const x=b.offsetLeft,y=b.offsetTop,w=b.offsetWidth,h=b.offsetHeight,k=[x,y,w,h].join('|');if(k===indK)return;
+    if(!nav.classList.contains('jnav'))return;const b=$('#nav .bn.on');if(!b)return;
+    if(!tabs)navMeasure();const t=tabs&&tabs[b.dataset.nav];if(!t)return;
+    const k=t.join('|');if(k===indK)return;
     ind.classList.toggle('jnow',!anim||!indK);indK=k;
-    ind.style.width=w+'px';ind.style.height=h+'px';ind.style.transform=`translate(${x}px,${y}px)`;
+    ind.style.width=t[2]+'px';ind.style.height=t[3]+'px';ind.style.transform=`translate(${t[0]}px,${t[1]}px)`;
   }
-  addEventListener('resize',()=>requestAnimationFrame(()=>navPlace(false)));
+  addEventListener('resize',()=>requestAnimationFrame(()=>{tabs=null;indK='';navPlace(false)}));
   function navPop(id){
     const i=$(`#nav .bn[data-nav="${id}"] i`);
     if(i&&!cheap())A(i,[{scale:.55,rotate:'-16deg'},{scale:1.32,rotate:'7deg',offset:.5},{scale:.94,rotate:'-2deg',offset:.78},{scale:1,rotate:'0deg'}],{duration:460,easing:'ease-out'});
