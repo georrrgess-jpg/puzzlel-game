@@ -50,6 +50,8 @@ function startLevel(n,opts={}){
   else if(jig){type='jigsaw';tier=jigSize(n);seed=hashSeed(n,7177)}
   else if(cw){type='crossword';tier=0;seed=hashSeed(n,9091)}
   else{type=typeFor(n);tier=tierFor(n);seed=hashSeed(n,TYPES.indexOf(type)+1)}
+  /* the level's twist (world 2 on): opts.twist forces one by id (tests, the Twist Atlas), '' forces the classic rules */
+  const twist=daily||jig||cw?null:opts.twist!==undefined?(opts.twist?twistById(type,opts.twist):null):twistFor(n,type);
   const bonus=!daily&&!jig&&!cw&&isBonus(n),chal=!daily&&!jig&&!cw&&isChallenge(n);
   board.innerHTML='';closeModal();pendingUnlock=null;
   $('#hudStars').innerHTML=STAR+STAR+STAR;meterKey='';$('#hudInfo').innerHTML='';
@@ -61,14 +63,14 @@ function startLevel(n,opts={}){
   S.seenN=S.seenN||{};const seenN=S.seenN[type]||0;if(!again&&seenN<3){S.seenN[type]=seenN+1;save()}
   $('#instr').textContent=INFO[type].tip;$('#instr').classList.toggle('off',seenN>=3);api.coach('');
   const replay=again||(jig?(S.jig.stars[n]||0)>0:cw?(S.cw.stars[n]||0)>0:!daily&&(S.stars[n]||0)>0);
-  cur={replay,level:n,type,daily,jig,cw,bonus,chal,over:false,locked:false,history:[],puz:null,combo:0,hinted:false,last:null,dday:daily?today():0,t0:performance.now()};
-  cur.puz=MAKERS[type]({R:rngOf(seed),tier,level:n,board,api});
+  cur={replay,level:n,type,twist,name:daily||jig||cw?'':levelName(n),daily,jig,cw,bonus,chal,over:false,locked:false,history:[],puz:null,combo:0,hinted:false,last:null,dday:daily?today():0,t0:performance.now()};
+  cur.puz=MAKERS[type]({R:rngOf(seed),tier,level:n,board,api,twist:twist&&twist.id,TR:rngOf(hashSeed(n,5151))});
   cur.history=[cur.puz.snap()];
   /* pick an unfinished level up where it was left (a restart starts it fresh) */
   /* a crossword in progress is kept as one snapshot */
   if(cw&&S.cw.res&&S.cw.res.n===n){if(!again){try{cur.puz.restore(S.cw.res.s);const me=cur;setTimeout(()=>{if(cur===me)toast('↩️ Picked up where you left off')},900)}catch(e){}}S.cw.res=null;save()}
   const kept=jig?S.jig.res:cw?null:S.resume;
-  if(kept&&kept.n===n&&kept.t===type&&!daily){
+  if(kept&&kept.n===n&&kept.t===type&&!daily&&(jig||kept.g===GENV)){
     if(again){if(jig)S.jig.res=null;else S.resume=null}
     else{try{const h=kept.h;cur.puz.restore(h[h.length-1]);cur.history=h.slice();refreshUndo();const me=cur;setTimeout(()=>{if(cur===me)toast('↩️ Picked up where you left off')},900)}catch(e){cur.history=[cur.puz.snap()]}}
     if(jig)S.jig.res=null;else S.resume=null;save();
@@ -125,7 +127,7 @@ function keepResume(){
   if(cur&&cur.cw&&!cur.over){if(cur.puz.dirty()){S.cw.res={n:cur.level,s:cur.puz.snap()};save()}else if(S.cw.res&&S.cw.res.n===cur.level){S.cw.res=null;save()}return}
   if(!cur||cur.over||cur.daily||cur.puz.noUndo)return;
   if(cur.jig){if(cur.history.length>1){S.jig.res={n:cur.level,t:cur.type,h:cur.history.slice(-40)};save()}else if(S.jig.res&&S.jig.res.n===cur.level){S.jig.res=null;save()}return}
-  if(cur.history.length>1){S.resume={n:cur.level,t:cur.type,h:cur.history.slice(-40)};save()}
+  if(cur.history.length>1){S.resume={n:cur.level,t:cur.type,g:GENV,h:cur.history.slice(-40)};save()}
   else if(S.resume&&S.resume.n===cur.level){S.resume=null;save()}
 }
 addEventListener('pagehide',keepResume);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepResume()});
@@ -444,4 +446,4 @@ addEventListener('storage',e=>{
   applyTheme();refreshHUD();const a=$('.screen.active');if(a&&a.id!=='play')show(a.id);
   toast('Progress updated from another tab');
 });
-window.__game={S,TYPES,typeFor,tierFor,startJig:n=>startLevel(n,{jig:true}),startCw:n=>startLevel(n,{cw:true}),jigSize,levelFor:(t,tier)=>{for(let n=1;n<5000;n++)if(typeFor(n)===t&&tierFor(n)>=tier)return n},startLevel,get cur(){return cur},show,api,closeModal};
+window.__game={S,TYPES,typeFor,tierFor,TWISTS,twistFor,levelName,levelForTwist:(t,id,tier=0)=>{for(let n=13;n<9000;n++)if(typeFor(n)===t&&tierFor(n)>=tier&&(twistFor(n)||{}).id===id)return n},startJig:n=>startLevel(n,{jig:true}),startCw:n=>startLevel(n,{cw:true}),jigSize,levelFor:(t,tier)=>{for(let n=1;n<5000;n++)if(typeFor(n)===t&&tierFor(n)>=tier)return n},startLevel,get cur(){return cur},show,api,closeModal};

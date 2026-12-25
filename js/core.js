@@ -154,3 +154,49 @@ const isBonus=n=>n%10===0;
 const starsFor=(v,s3,s2)=>v<=s3?3:v<=s2?2:1;
 const WORLDS=['Twilight Grove','Crystal Caves','Neon Harbor','Sunken Temple','Cloud Citadel','Ember Peaks','Starfall Bay','Clockwork City','Aurora Fields','Moonlit Maze','Prism Desert','Cosmic Garden'];
 const worldName=c=>WORLDS[c%WORLDS.length]+(c>=WORLDS.length?' '+'I'.repeat(Math.floor(c/WORLDS.length)+1):'');
+
+/* ====================== level identity: twists and names ======================
+   Every level from world 2 on can carry a twist: a new rule, obstacle or goal that the mode's generator builds in (each
+   mode registers its own from js/modes/*.js with registerTwist). A level's twist depends only on its number, so the map,
+   the intro card and the puzzle always agree. World 1 stays classic so every mode is learned plain first.
+   Scheduling: each 6-level bag holds every mode once, so a = floor((n-1)/N) is how many times this mode has come up
+   before. Twist k of a mode debuts at appearance 2+2k (one new twist per mode about every 12 levels), shown with a
+   "NEW TWIST" card; after that each appearance picks a seeded twist from the ones already met, with a classic
+   level now and then, and a world finale always gets one (its newest). */
+const TWISTS={};   // mode -> [{id,name,ic,col,desc,noun}] in debut order
+function registerTwist(mode,t){(TWISTS[mode]=TWISTS[mode]||[]).push(t)}
+const twistById=(mode,id)=>(TWISTS[mode]||[]).find(t=>t.id===id)||null;
+function twistFor(n,type=typeFor(n)){
+  const list=TWISTS[type];if(!list||!list.length||n<=12)return null;
+  const a=Math.floor((n-1)/TYPES.length),k=(a-2)/2;
+  if(k>=0&&k<list.length&&Number.isInteger(k))return{...list[k],debut:true};
+  const met=list.slice(0,Math.min(list.length,Math.floor((a-2)/2)+1));
+  if(isChallenge(n))return{...met[met.length-1],debut:false};
+  const r=hashSeed(n,4242)%100;
+  if(r<22)return null;   // a classic level now and then keeps the base rules fresh
+  return{...met[hashSeed(n,4243)%met.length],debut:false};
+}
+/* GENV: bump when level generation changes, so a level kept half-played under the old rules starts fresh */
+const GENV=5;
+/* level names: every world has its own words; a name is an adjective + a place, dealt without repeats inside a world */
+const WORLD_LEX=[
+  {a:['Mossy','Hushed','Dusky','Fernlit','Whispering','Glowcap','Misty','Willow','Firefly','Bramble','Lantern','Starlit'],p:['Hollow','Glade','Thicket','Brook','Burrow','Clearing','Path','Grove','Dell','Nook','Meadow','Bower']},
+  {a:['Glimmering','Echoing','Prismatic','Quartz','Amethyst','Hidden','Geode','Frosted','Sparkling','Deep','Opal','Crystal'],p:['Grotto','Shaft','Cavern','Vault','Tunnel','Spire','Pool','Chamber','Ledge','Hollow','Seam','Arch']},
+  {a:['Neon','Electric','Midnight','Glowing','Chrome','Laser','Pixel','Rainy','Buzzing','Violet','Arcade','Flicker'],p:['Pier','Docks','Alley','Wharf','Market','Boardwalk','Lighthouse','Canal','Arcade','Quay','Ferry','Harbor']},
+  {a:['Sunken','Coral','Drowned','Pearl','Tidal','Jade','Ancient','Bubbling','Abyssal','Kelp','Golden','Forgotten'],p:['Shrine','Altar','Steps','Reef','Gate','Sanctum','Crypt','Courtyard','Temple','Hall','Lagoon','Ruins']},
+  {a:['Cloudy','Sky-high','Windy','Silver','Feathered','Sunny','Floating','Breezy','Thunder','Pastel','Gilded','Soaring'],p:['Bridge','Tower','Terrace','Keep','Rampart','Garden','Balcony','Citadel','Perch','Court','Stair','Dome']},
+  {a:['Molten','Ashen','Smoldering','Scorched','Blazing','Cinder','Volcanic','Crimson','Fiery','Obsidian','Sulfur','Ember'],p:['Ridge','Crater','Forge','Pass','Summit','Caldera','Vent','Cliffs','Trail','Peak','Gorge','Furnace']},
+  {a:['Starry','Shimmering','Moonlit','Comet','Twinkling','Silver','Dreamy','Stardust','Sapphire','Wishing','Gleaming','Falling'],p:['Cove','Shore','Tide','Bay','Sandbar','Dunes','Jetty','Beach','Inlet','Shallows','Harbor','Cape']},
+  {a:['Ticking','Brass','Copper','Whirring','Steam','Gear','Spring','Iron','Cog','Clockwork','Rusty','Golden'],p:['Works','Tower','Square','Foundry','Station','Gallery','Engine','Bazaar','Mill','Plaza','Bell','Depot']},
+  {a:['Aurora','Glacial','Shimmering','Polar','Frosty','Silent','Emerald','Dancing','Northern','Snowy','Crystal','Rosy'],p:['Fields','Tundra','Plain','Meadow','Lake','Steppe','Fjord','Valley','Hills','Drift','Lights','Pasture']},
+  {a:['Moonlit','Winding','Shadow','Silver','Lunar','Twisting','Hedge','Mystic','Velvet','Owl','Secret','Starry'],p:['Maze','Labyrinth','Hedges','Corner','Turn','Passage','Garden','Fountain','Gate','Court','Spiral','Walk']},
+  {a:['Prism','Rainbow','Sunbaked','Glass','Shifting','Mirage','Amber','Scarlet','Dusty','Opal','Painted','Glinting'],p:['Dunes','Mesa','Oasis','Canyon','Sands','Plateau','Bluff','Basin','Arch','Caravan','Butte','Flats']},
+  {a:['Cosmic','Nebula','Orbiting','Galactic','Astral','Celestial','Lunar','Solar','Meteor','Stellar','Quasar','Eclipse'],p:['Garden','Orchard','Bloom','Greenhouse','Terrace','Arbor','Grove','Patch','Vines','Blossom','Trellis','Gardens']}
+];
+const ROMAN=['','II','III','IV','V','VI','VII','VIII','IX','X'];
+function levelName(n){
+  const c=Math.floor((n-1)/12),w=c%12,i=(n-1)%12,L=WORLD_LEX[w];
+  const pa=shuffle([...Array(12).keys()],mulberry32(hashSeed(c,771))),pp=shuffle([...Array(12).keys()],mulberry32(hashSeed(c,772)));
+  return L.a[pa[i]]+' '+L.p[pp[i]];
+}
+const worldOf=n=>Math.floor((n-1)/12);
