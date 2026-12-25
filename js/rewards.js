@@ -26,6 +26,11 @@ function rwCount(e,from,to,dur,tick=true){
     if(tick&&k<1&&t-lt>65){lt=t;sfx.tick(1.3+k*.7)}if(k<1)RW.raf.push(requestAnimationFrame(f))};
   RW.raf.push(requestAnimationFrame(f));
 }
+/* footer buttons are disabled until the card is ready (a hidden button must not take an Enter); Enter/Space skips ahead */
+function rwHoldButtons(card,skip){const bs=$$('.mbtns .btn',card);bs.forEach(b=>b.disabled=true);card.tabIndex=-1;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(card.isConnected&&!card.classList.contains('ready'))try{card.focus({preventScroll:true})}catch(_){}}));
+  card.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!card.classList.contains('ready')){e.preventDefault();skip()}});
+  return()=>{bs.forEach(b=>b.disabled=false);const nb=$('.mbtns .btn.next',card)||bs[bs.length-1];if(nb)requestAnimationFrame(()=>{try{nb.focus({preventScroll:true})}catch(_){}})}}
 const rwPop=(e,k=1.25,d=380)=>{if(e&&e.animate&&!REDUCED)e.animate([{transform:'scale(1)'},{transform:`scale(${k})`,offset:.35},{transform:'scale(1)'}],{duration:d,easing:'cubic-bezier(.3,1.6,.5,1)'})};
 
 /* ---------- icons (inline SVG, they take the button's colour) ---------- */
@@ -221,9 +226,9 @@ function winCard(d){
       if(f){f.style.transition='none';f.style.width='0';void f.offsetWidth;f.style.transition='';f.style.width=S.xp/xpNeed(S.plv)*100+'%'}q('#xpLv').textContent='Lv '+S.plv;q('#xpTxt').textContent=`${S.xp} / ${xpNeed(S.plv)} XP`;rwPop(q('#xpLv'),1.4);nx()})},light?0:300));
     const run=()=>{if(cur!==me)return;const s=steps.shift();if(s)s(run);else ready()};run();
   };
-  const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins-0;refreshCoins();rwRelease({lv:ups.length>0,tr:troph.map(a=>a.name)});
-    const nb=q('.mbtns .btn.next');if(nb)requestAnimationFrame(()=>{try{nb.focus({preventScroll:true})}catch(_){}})};
-  card.addEventListener('pointerdown',e=>{if(!ended&&!e.target.closest('.mbtns'))end()});
+  const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins;refreshCoins();rwRelease({lv:ups.length>0,tr:troph.map(a=>a.name)});unhold()};
+  card.addEventListener('pointerdown',e=>{if(!ended&&!e.target.closest('.btn'))end()});
+  const unhold=rwHoldButtons(card,()=>end());
   if(light){for(let i=0;i<stars;i++)starHit(i);end();return}
   /* the timeline */
   for(let i=0;i<stars;i++)rwAt(()=>starHit(i),i*320+450);
@@ -296,14 +301,15 @@ function rwSideWin(o){
   if(bs.length===3){[[bs[0],back.ic,back.label,'rmap'],[bs[1],RWI.replay,'Replay','rrep']].forEach(([b,ic,l,c])=>{b.className='btn sec rnd '+c;b.innerHTML=ic;b.setAttribute('aria-label',l);b.title=l});
     bs[2].innerHTML=`<span class="nxm" style="--tc:${next.col||'#ffb03a'}">${next.ic}</span><span class="nxt"><small>${next.small}</small><b>${next.name}</b></span><span class="shine"></span>`}
   const cnt=q('.rwcnt'),wal=q('.wbal-n');let ended=false;
-  const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins;refreshCoins();rwRelease({lv:xr.ups.length>0,tr:tq.map(a=>a.name)})};
+  const ready=()=>{if(cur!==me)return;card.classList.add('ready');if(wal)wal.textContent=S.coins;refreshCoins();rwRelease({lv:xr.ups.length>0,tr:tq.map(a=>a.name)});unhold()};
+  const unhold=rwHoldButtons(card,()=>end());
   const post=()=>{const steps=[];
     if(chest)steps.push(nx=>setTimeout(()=>{if(cur===me)openChest({kind:'page',sub:chest.sub,title:chest.title,loot:chest.loot,done:()=>{if(wal)rwCount(wal,+wal.textContent,+wal.textContent+(chest.loot.c||0),500,false);nx()}})},light?0:400));
     if(xr.ups.length)steps.push(nx=>setTimeout(()=>{if(cur===me)showLevelUp(xr,nx)},light?0:300));
     const run=()=>{if(cur!==me)return;const s=steps.shift();if(s)s(run);else ready()};run()};
   const end=()=>{if(ended)return;ended=true;rwClear();card.classList.add('settled','st-hero','st-rows');if(cnt)cnt.textContent=base;$$('.wmult',card).forEach(c=>c.classList.add('on'));
     const h=q('.whero');if(h)h.classList.add('done');if(wal)wal.textContent=wallet0+base;trIn(true);post()};
-  card.addEventListener('pointerdown',e=>{if(!ended&&!e.target.closest('.mbtns'))end()});
+  card.addEventListener('pointerdown',e=>{if(!ended&&!e.target.closest('.btn'))end()});
   if(light){end();return}
   let t=1250+Math.max(1,stars)*300;
   rwAt(()=>card.classList.add('st-hero','st-rows'),t-250);
