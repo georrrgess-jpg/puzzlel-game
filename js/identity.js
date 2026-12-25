@@ -87,6 +87,7 @@ function idFit(force){
 /* re-fit once the play screen has finished sliding in and once the web font is in (the first pass can run before either) */
 function idRefit(){setTimeout(()=>idFit(true),480);setTimeout(()=>idFit(),1100);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>idFit(true))}
 /* the frame plate needs a few px round the puzzle: the boards size from --bw0/--bh0 (js/ui.js), so take the frame off those */
+const inTransNow=()=>!!window.JUICE_INTRANS;   // Next / Replay slide (js/juice.js): the slim chip replaces the card
 function idRoom(){
   const b=$('#board'),p=$('#play'),w=b.clientWidth,h=b.clientHeight;if(!w)return;
   const th=p.dataset.world===undefined?0:p.classList.contains('idfin')||p.classList.contains('idbon')?2:1;
@@ -116,7 +117,7 @@ function idLevel(c){
   idFitK='';requestAnimationFrame(()=>{idFrame();idFit(true)});idRefit();
   /* the finale / bonus ribbon stamps onto the frame once the intro card has gone (a one-shot transform, never a sheen loop) */
   if((c.chal||c.bonus)&&!REDUCED&&Q.tier!=='low'&&b.animate)try{idRib=b.animate([{transform:'scale(2)',opacity:0},{transform:'scale(.9)',opacity:1,offset:.6},{transform:'scale(1)',opacity:1}],
-    {duration:440,delay:c.replay?350:2200,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'backwards',pseudoElement:'::after'})}catch(e){idRib=null}
+    {duration:440,delay:c.replay||inTransNow()?1500:1400,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'backwards',pseudoElement:'::after'})}catch(e){idRib=null}
   if(window.ResizeObserver){idRO=new ResizeObserver(()=>{idRoom();idFrame();idFit()});idRO.observe(b);const pz=[...b.children].find(e=>!e.classList.contains('lvintro'));if(pz)idRO.observe(pz)}
 }
 
@@ -132,13 +133,17 @@ function idIntro(){
 function idSlim(c){
   if(!c||cur!==c)return;$$('.lvintro').forEach(e=>e.remove());
   const i=INFO[c.type],L=c.last,t=c.twist;
-  const b=el('div','lvintro slim idslim',`<div class="lvi-chip" style="--tc:${t?t.col:i.col}"><i>${t?t.ic:i.icon}</i><b>${ID_ESC(c.daily?i.name:c.name)}</b>${c.puz.goalShort?`<em>${c.puz.goalShort}</em>`:L?`<em>★★★ ≤${L.s3}</em>`:''}</div>`);
+  const gs=c.puz.goalShort?String(c.puz.goalShort).replace(/^\S+\s+(?=★)/,''):'';   // (the twist glyph already leads the chip)
+  const b=el('div','lvintro slim idslim',`<div class="lvi-chip" style="--tc:${t?t.col:i.col}"><i>${t?t.ic:(typeof modeIcon==='function'?modeIcon(c.type):i.icon)}</i><b>${ID_ESC(c.daily?i.name:c.name)}</b>${gs?`<em>${gs}</em>`:L?`<em>★★★ ≤${L.s3}</em>`:''}</div>`);
   /* phones: over the coach line; when the coach sits in a side panel (desktop), in the gap above the board's frame */
   const p=$('#play'),co=$('#coach'),pz=[...$('#board').children].find(e=>!e.classList.contains('lvintro'));
   const yIn=e=>{let y=0;while(e&&e!==p){y+=e.offsetTop;e=e.offsetParent}return e===p?y:NaN};
   let y=NaN;
   if(co&&co.offsetHeight){const cr=co.getBoundingClientRect(),br=pz&&pz.getBoundingClientRect();
     if(br&&br.width&&cr.right<br.left){const top=yIn(pz);if(top>=70)y=top-34}else y=yIn(co)+co.offsetHeight/2}
+  /* never on the HUD: at least 6 px under the top bar (the coach line hides while the chip is up, css/identity.css) */
+  const tb=$('#play .topbar'),pr=p.getBoundingClientRect();
+  if(tb&&tb.offsetHeight){const lim=tb.getBoundingClientRect().bottom-pr.top+6+22;if(!(y>=lim))y=Math.max(y===y?y:0,lim)}
   if(y===y)b.style.top=y+'px';
   $('#play').appendChild(b);setTimeout(()=>b.classList.add('out'),1200);setTimeout(()=>b.remove(),1700);
 }
@@ -151,10 +156,10 @@ function idCard(c){
   const kick=c.daily?'DAILY CHALLENGE':`LEVEL ${c.level} · ${wn}`;
   const rib=c.chal?'<div class="idrib fin"><span>WORLD FINALE</span></div>':c.bonus?'<div class="idrib bon"><span>2× COINS</span></div>':'';
   const b=el('div','lvintro idx '+kind,`<div class="idcard ${kind}" style="--tc:${i.col};--twc:${t?t.col:i.col}">${rib}
-    <div class="idmed"><span>${c.chal?'👑':i.icon}</span></div>
+    <div class="idmed"><span>${c.chal?'👑':(typeof modeIcon==='function'?modeIcon(c.type):i.icon)}</span></div>
     <small class="idk">${kick}</small>
     <b class="idnm">${ID_ESC(c.daily?i.name:c.name)}</b>
-    <div class="idrow"><span class="idmd"><i>${i.icon}</i>${i.name}</span>${t?idChip(t,'big'):''}</div>
+    <div class="idrow"><span class="idmd"><i>${(typeof modeIcon==='function'?modeIcon(c.type):i.icon)}</i>${i.name}</span>${t?idChip(t,'big'):''}</div>
     ${t&&t.desc?`<p class="iddesc">${ID_ESC(t.desc)}</p>`:''}
     ${goal?`<em class="idgoal">${goal}</em>`:''}${best?`<span class="lvi-best">Your best: ${'★'.repeat(best)}${'☆'.repeat(3-best)}</span>`:''}</div>`);
   $('#play').appendChild(b);
@@ -164,8 +169,12 @@ function idCard(c){
     const tw=$('.idtw.big',card);if(tw)tw.animate([{transform:'scale(2.2) rotate(-10deg)',opacity:0},{transform:'scale(.9) rotate(2deg)',opacity:1,offset:.7},{transform:'none'}],{duration:420,delay:260,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'backwards'});
     if(c.chal)setTimeout(()=>{if(b.isConnected)card.animate([{transform:'translateX(0)'},{transform:'translateX(-7px) rotate(-.6deg)'},{transform:'translateX(6px) rotate(.5deg)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:340})},300);
   }
-  const hold=t||c.chal||c.bonus?2100:1700;
-  setTimeout(()=>b.classList.add('out'),hold);setTimeout(()=>b.remove(),hold+600);
+  /* short hold; the first touch anywhere on the play screen dismisses it (and settles the board's entrance wave) */
+  const hold=t||c.chal||c.bonus?1300:900,pl=$('#play');
+  const off=()=>pl.removeEventListener('pointerdown',tap,true);
+  const tap=()=>{off();if(!b.isConnected||b.classList.contains('out'))return;b.classList.add('out','tap');if(window.JUICE_UNHOLD)JUICE_UNHOLD();setTimeout(()=>b.remove(),250)};
+  pl.addEventListener('pointerdown',tap,{capture:true,passive:true});
+  setTimeout(()=>b.classList.add('out'),hold);setTimeout(()=>{off();b.remove()},hold+350);
 }
 function idDebut(c){
   const t=c.twist,i=INFO[c.type],key=c.type+':'+t.id;
@@ -174,7 +183,7 @@ function idDebut(c){
   const got=()=>{closeModal();setTimeout(()=>idSlim(c),220)};
   const demo=typeof t.demo==='function'?t.demo():'';
   openModal(`<div class="rays idrays"></div><div class="wglow idglow"></div><div class="idnew-k">NEW TWIST!</div><h2 style="--twc:${t.col||'#7b61ff'}">${ID_ESC(t.name)}</h2>
-    <div class="idnew-m"><span class="idmd" style="--tc:${i.col}"><i>${i.icon}</i>${i.name}</span><span class="idnew-lv">Level ${c.level} · ${ID_ESC(c.name)}</span></div>
+    <div class="idnew-m"><span class="idmd" style="--tc:${i.col}"><i>${(typeof modeIcon==='function'?modeIcon(c.type):i.icon)}</i>${i.name}</span><span class="idnew-lv">Level ${c.level} · ${ID_ESC(c.name)}</span></div>
     ${demo?`<div class="demo">${demo}</div>`:''}
     <p class="idnew-r">${ID_ESC(t.desc||'')}</p>
     <p class="idnew-s">You will meet this twist again in later ${i.name} levels.</p>`,

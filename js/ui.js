@@ -20,7 +20,7 @@ const api={
     /* the marker rides a full-width track moved with transform (the compositor slides it; sliding it with left made
        the page lay out and repaint for every frame of the glide, after every move in every mode) */
     $('.mkt',info).style.transform=`translateX(${pct(m)}%)`;
-    if(cur){if(cur.last&&cur.last.m<=s3&&m===s3+1&&!cur.warned&&!cur.over){cur.warned=true;toast(S.streak>=2&&!cur.daily?`🔥 Your ×${S.streak} streak is at risk! ↩️ Undo to keep ★★★`:'★★★ slipped away! Tap ↩️ Undo or 🔄 Restart to get it back')}cur.last={m,s3,s2}}
+    if(cur){if(cur.last&&cur.last.m<=s3&&m===s3+1&&!cur.warned&&!cur.over){cur.warned=true;toast(S.streak>=2&&!cur.daily?`🔥 Your ×${S.streak} streak is at risk! ${typeof icon==='function'?icon('undo','tic'):''} Undo to keep ★★★`:`★★★ slipped away! Tap ${typeof icon==='function'?icon('undo','tic'):''} Undo or ${typeof icon==='function'?icon('restart','tic'):''} Restart to get it back`)}cur.last={m,s3,s2}}
     api.setStars(n);
   },
   win(stars){onWin(stars)},
@@ -34,7 +34,7 @@ const api={
   flash(e,ms=2600){e.classList.add('hint');clearTimeout(e._ht);e._ht=setTimeout(()=>e.classList.remove('hint'),ms)},
   good(e,o={}){
     if(!cur||cur.over)return;const k=++cur.combo;if(!o.silent)sfx.combo(k);
-    if(e&&k>=2){const[x,y]=centerOf(e);floatText(x,y-26,k>=5?`Combo ×${k}! 🔥`:`×${k}`,k>=5)}
+    if(e&&k>=2&&!window.JUICE_COMBO){const[x,y]=centerOf(e);floatText(x,y-26,k>=5?`Combo ×${k}! 🔥`:`×${k}`,k>=5)}
     if(k===5||k===10)buzz([20,30,20]);
     if(k>=3)emit('combo',k);
   },
@@ -357,7 +357,7 @@ const doRestart=()=>{if(cur&&!cur.over&&!cur.locked)startLevel(cur.level,{daily:
     if(!cur||cur.over||cur.locked)return;sfx.click();
     const mv=cur.last?cur.last.m:cur.history.length-1;   // modes without a move meter: count the undo steps
     if(mv>=3&&!$('#modal').classList.contains('on'))
-      openModal(`<h2>Restart this level?</h2><p>Your ${mv} moves so far will be lost.</p><p class="hold">Tip: hold 🔄 to restart without asking.</p>`,[{label:'Keep playing',cls:'sec',fn:closeModal},{label:'Restart 🔄',fn:()=>{closeModal();doRestart()}}],{icon:'🔄',back:closeModal});
+      openModal(`<h2>Restart this level?</h2><p>Your ${mv} moves so far will be lost.</p><p class="hold">Tip: hold ${typeof icon==='function'?icon('restart','tic'):''} to restart without asking.</p>`,[{label:'Keep playing',cls:'sec',fn:closeModal},{label:'Restart',fn:()=>{closeModal();doRestart()}}],{icon:typeof icon==='function'?icon('restart'):'🔄',back:closeModal});
     else doRestart();
   };
 })();

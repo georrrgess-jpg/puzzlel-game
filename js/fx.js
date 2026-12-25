@@ -153,6 +153,9 @@ function banner(icon,kicker,title,sub){bannerQ.push([icon,kicker,title,sub]);pum
 function pumpBanners(){
   if(bannerHold||pumpBanners.t||!bannerQ.length||bannersUp>=2)return;
   const[icon,kicker,title,sub]=bannerQ.shift();bannersUp++;
+  /* mid-level (a trophy for a combo, say) the banner drops below the HUD, never over Back, the title or the stars */
+  const bx=$('#banners'),tb=$('#play.active .topbar');
+  if(!bannersUp||bannersUp===1){const r=tb&&tb.getBoundingClientRect(),hr=tb&&$('#play .hud').getBoundingClientRect(),y=r&&r.height?Math.max(r.bottom,hr&&hr.height&&hr.top<r.bottom+40?hr.bottom:0):0;bx.style.top=y?Math.round(y+8)+'px':'';bx.classList.toggle('inlv',!!(r&&r.height))}
   const b=el('div','banner',`<i>${icon}</i><div><small>${kicker}</small><b>${title}</b>${sub?`<em>${sub}</em>`:''}</div>`);
   $('#banners').appendChild(b);
   setTimeout(()=>{const m=b.querySelector('i');if(m&&!REDUCED&&b.isConnected){const[x,y]=centerOf(m);ring(x,y,'#ffd166',80,520)}},200);

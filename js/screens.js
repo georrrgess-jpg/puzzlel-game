@@ -16,7 +16,7 @@ function renderHome(){
   $('#homeNext').textContent=`${t-stars} star${t-stars===1?'':'s'} to next chest`;
   $('#chestIco').classList.toggle('near',pct>=70);
   const n=S.unlocked,ty=typeFor(n),ni=$('#nextIcon');
-  ni.textContent=INFO[ty].icon;ni.style.setProperty('--tc',INFO[ty].col);ni.parentElement.style.setProperty('--tcn',INFO[ty].col);
+  ni.innerHTML=modeIcon(ty);ni.style.setProperty('--tc',INFO[ty].col);ni.parentElement.style.setProperty('--tcn',INFO[ty].col);
   const wn=Math.floor((n-1)/12);$('#heroWorld').textContent=`WORLD ${wn+1}`;$('#heroName').textContent=worldName(wn);
   $('#home .hero').style.setProperty('--wc',WCOL[wn%WCOL.length]);
   $('#nextName').textContent=`${isBonus(n)?'👑 ':isChallenge(n)?'🔥 ':''}Level ${n} · ${INFO[ty].name}`;
@@ -101,7 +101,7 @@ let mapPick=0,pickLim=0;
 function pickLevel(n){
   mapPick=n;const ty=typeFor(n),st=S.stars[n]||0,i=INFO[ty];
   $$('#mapgrid .node.pick').forEach(e=>e.classList.remove('pick'));const nd=$(`#mapgrid .node[data-n="${n}"]`);if(nd)nd.classList.add('pick');
-  $('#mpIcon').textContent=i.icon;$('#mpIcon').style.setProperty('--tc',i.col);
+  $('#mpIcon').innerHTML=modeIcon(ty);$('#mpIcon').style.setProperty('--tc',i.col);
   $('#mpLv').textContent=`${isBonus(n)?'👑 BONUS · LEVEL ':isChallenge(n)?'🔥 FINALE · LV ':'LEVEL '}${n}`;$('#mpName').textContent=i.name;
   $('#mpStars').innerHTML=[0,1,2].map(k=>STAR.replace('<svg','<svg class="'+(k<st?'on':'')+'"')).join('');
   const pb=$('#mpPlay b');pb.textContent=S.resume&&S.resume.n===n?'CONTINUE':st?'REPLAY':'PLAY';
@@ -127,7 +127,7 @@ function mapNode(n,lim=S.unlocked,bare=false){
   const st=bare?0:S.stars[n]||0,locked=n>lim,ty=typeFor(n),cur=n===lim;
   const b=el('button','node'+(cur?' cur':'')+(isBonus(n)?' bonus':'')+(isChallenge(n)?' chal':'')+(st===3?' perfect':''));
   b.style.setProperty('--tc',INFO[ty].col);b.dataset.n=n;b.disabled=locked;b.style.animationDelay=((n-1)%12)*30+'ms';
-  b.innerHTML=locked?`${PADLOCK}<span class="num">${n}</span>${isChallenge(n)?'<span class="fin">🔥</span>':''}`:`<span class="num">${n}</span><span class="ty">${INFO[ty].icon}</span>${isChallenge(n)?'<span class="fin">🔥</span>':''}${cur?'<span class="here">YOU ARE HERE</span>':''}${S.resume&&S.resume.n===n?'<span class="resm" title="In progress">▶</span>':''}<span class="st">${[0,1,2].map(i=>STAR.replace('<svg','<svg class="'+(i<st?'on':'')+'"')).join('')}</span>`;
+  b.innerHTML=locked?`${PADLOCK}<span class="num">${n}</span>${isChallenge(n)?'<span class="fin">🔥</span>':''}`:`<span class="num">${n}</span><span class="ty">${modeIcon(ty)}</span>${isChallenge(n)?'<span class="fin">🔥</span>':''}${cur?'<span class="here">YOU ARE HERE</span>':''}${S.resume&&S.resume.n===n?'<span class="resm" title="In progress">▶</span>':''}<span class="st">${[0,1,2].map(i=>STAR.replace('<svg','<svg class="'+(i<st?'on':'')+'"')).join('')}</span>`;
   if(typeof idNode==='function')idNode(b,n,locked);   // twist badge, boss and coin nodes (js/identity.js)
   b.onclick=()=>{if(mapPick===n){sfx.good();playLevel(n,{},b)}else{sfx.click();pickLevel(n);wa(b,[{scale:1},{scale:1.12},{scale:1}],{duration:260,easing:'cubic-bezier(.3,1.6,.5,1)'})}};
   return b;

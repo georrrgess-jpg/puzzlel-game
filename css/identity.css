@@ -224,3 +224,16 @@ html:not(.q-low) .wscene{transform:translateZ(0)}
 @media (max-width:699px){.wscene .wsil{height:34%;bottom:9%}}
 /* short / narrow phones: a slimmer ribbon so it clears the coach line */
 @media (max-width:380px),(max-height:620px){#play.idfin #board::after,#play.idbon #board::after{top:calc(var(--fy,0px) - 22px);padding:4px 14px 3px;font-size:11px;letter-spacing:2px}}
+
+/* ---------- v10 fixer pass: one thing at a time on the play screen ---------- */
+/* the level card leaves quickly (and at once when tapped) */
+.lvintro.idx.out{animation-duration:.35s}
+.lvintro.idx.out.tap{animation-duration:.25s}
+/* the slim chip takes the coach line's place while it shows, rather than being stamped over its text */
+#play #coach{transition:opacity .2s ease}
+#play:has(>.lvintro.idslim) #coach{opacity:0}
+/* the frame ribbon waits for the level card to go, then stamps in (the card carries its own ribbon) */
+#play:has(>.lvintro.idx) #board::after{opacity:0}
+/* room for the finale / bonus ribbon above the frame, so it never sits on the coach line */
+#play.idfin #board,#play.idbon #board{margin-top:14px}
+#play:has(>.lvintro.idslim) #board::after{opacity:0}

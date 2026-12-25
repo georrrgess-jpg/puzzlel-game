@@ -137,10 +137,13 @@ const JU=(()=>{
   }
   function unhold(){clearTimeout(holdS);clearTimeout(holdT);holdModal=false;board.classList.remove('jhold')}
   /* the first touch on the board settles every cell at once (a fast replayer is never kept waiting) */
-  board.addEventListener('pointerdown',()=>{
+  const settle=()=>{
     if(!board.classList.contains('jhold')&&!board.querySelector('[data-jin]'))return;
     unhold();$$('#board [data-jin]').forEach(e=>{e.removeAttribute('data-jin');e.style.animationDelay=''});
-  },{capture:true,passive:true});
+  };
+  board.addEventListener('pointerdown',settle,{capture:true,passive:true});
+  window.JUICE_UNHOLD=settle;   // a tap that dismisses the level card (js/identity.js) settles the board too
+  window.JUICE_COMBO=true;      // the combo badge owns combo feedback: ui.js api.good skips its old xk float
   const afterPaint=f=>requestAnimationFrame(()=>requestAnimationFrame(f));
   const _cm=closeModal;
   closeModal=function(){const r=_cm.apply(this,arguments);if(holdModal){holdModal=false;const me=cur;holdT=setTimeout(()=>{if(cur===me)unhold()},200)}return r};
@@ -148,7 +151,7 @@ const JU=(()=>{
   /* ---------- 5. the combo meter ---------- */
   const cb=el('div','jcombo','<div class="jcb-in"><b><small>×</small><i>2</i></b><em>NICE</em><span class="jcbar"><u></u></span></div>');
   play.appendChild(cb);
-  let cbOn=false,cbTier=-1,cbHide=null,cbPos='',cbRaf=0,cbDesk=false,cbC=[innerWidth-50,140],tierP=[innerWidth/2,innerHeight*.3],lastF=null;
+  let stampUntil=0,cbOn=false,cbTier=-1,cbHide=null,cbPos='',cbRaf=0,cbDesk=false,cbC=[innerWidth-50,140],tierP=[innerWidth/2,innerHeight*.3],lastF=null;
   const tierOf=k=>k>=8?3:k>=5?2:k>=2?1:0,TIERW=['','NICE','GREAT','AMAZING'],TIERC=['#fff','#ffd23f','#ff8a2a','#ff4fd8'];
   /* The badge's spot (and the tier word's) is measured once per level, after the board has landed, on resize and when
      the coach pill changes while the badge shows: always in a frame callback, never inside good() right after a
@@ -169,11 +172,10 @@ const JU=(()=>{
         else{left=c.left+c.width/2-W/2;top=Math.max(c.top-H-10,tbar+4)}
       }
     }else{
-      /* phone: under the HUD's right end, or under the coach pill when the pill reaches that far */
-      const co=$('#coach').getBoundingClientRect();left=p.right-8-W;top=h.bottom+5;
-      if(co.height&&co.right>left-6&&co.top<top+H)top=co.bottom+6;
+      /* phone: docked on the HUD's right end (over the stars-goal chip while a combo runs), never on the board's goal strips */
+      left=h.right-W+2;top=h.top+h.height/2-H*.4;
     }
-    cbDesk=desk;cb.classList.toggle('desk',desk);cb.style.left=Math.round(left-p.left)+'px';cb.style.top=Math.round(Math.max(p.top,top)-p.top)+'px';cb.style.right='auto';
+    cbDesk=desk;cb.classList.toggle('desk',desk);cb.classList.toggle('dock',!desk);cb.style.left=Math.round(left-p.left)+'px';cb.style.top=Math.round(Math.max(p.top,top)-p.top)+'px';cb.style.right='auto';
     cbC=[left+W/2,top+H/2];tierP=[c.left+c.width/2,c.top+Math.min(c.height*.18,140)];cbPos='ok';
   }
   const cbSched=()=>{if(!cbRaf)cbRaf=requestAnimationFrame(()=>{cbRaf=0;cbPlace()})};
@@ -185,12 +187,13 @@ const JU=(()=>{
     const fs=innerWidth<500?44:52,hw=w.length*fs*.34+12,x=clamp(tierP[0],hw,innerWidth-hw),y=clamp(tierP[1],80,innerHeight-80);
     const d=el('div','ftxt jtier t'+t,`<i>${w}</i><b>${w}</b>`);d.style.left=x+'px';d.style.top=y+'px';d.style.fontSize=fs+'px';
     document.body.appendChild(d);setTimeout(()=>d.remove(),1200);
+    stampUntil=performance.now()+1150;const em=$('em',cb);em.textContent='';clearTimeout(stamp.t);stamp.t=setTimeout(()=>{if(cbOn&&cbTier>0)em.textContent=TIERW[cbTier]},1200);
   }
   function cbShow(k){
     const t=tierOf(k);if(!t)return cbOut(true);
     if(!cbPos)cbSched();
     if(cbHide){try{cbHide.cancel()}catch(_){}cbHide=null}
-    cb.dataset.t=t;$('i',cb).textContent=k;$('em',cb).textContent=TIERW[t];
+    cb.dataset.t=t;$('i',cb).textContent=k;$('em',cb).textContent=performance.now()<stampUntil?'':TIERW[t];   // one combo word on screen at a time
     const lo=[0,2,5,8][t],hi=[0,5,8,12][t];$('.jcbar u',cb).style.transform=`scaleX(${clamp((k-lo+1)/(hi-lo+1),.08,1).toFixed(3)})`;
     const up=t>cbTier;cbTier=t;
     if(!cbOn){cbOn=true;cb.classList.add('on');A(cb,[{scale:.3,rotate:'-20deg',opacity:0},{scale:1.18,rotate:'6deg',opacity:1,offset:.6},{scale:1,rotate:'0deg',opacity:1}],{duration:420,easing:'ease-out'})}
@@ -284,7 +287,7 @@ const JU=(()=>{
     const go=()=>{
       if(done)return;done=true;clearTimeout(sft);
       if(tk!==pend)return;board.classList.remove('jbusy');
-      inTrans=true;try{_playLevel(n,opts,from)}finally{inTrans=false}
+      inTrans=window.JUICE_INTRANS=true;try{_playLevel(n,opts,from)}finally{inTrans=window.JUICE_INTRANS=false}
       if(!cur||cur.level!==n){stopOut();unhold();return}
       /* the old animations keep everything hidden (fill forwards) through the heavy build frame; the new board's
          animation starts two frames later, so its clock does not run while that frame is being made */
@@ -312,7 +315,12 @@ const JU=(()=>{
   const _showIntro=showIntro;
   showIntro=function(){
     if(!inTrans||REDUCED)return _showIntro.apply(this,arguments);
-    const me=cur;setTimeout(()=>{if(cur===me&&!me.over)_showIntro()},me&&me.replay?420:820);
+    const me=cur;
+    /* the new board is already landing: a slim chip names it (over the coach line, never over the board) instead of a card
+       that would cover the board a second time; a NEW TWIST card still waits for the landing */
+    const t=me&&me.twist,debut=t&&t.debut&&typeof idSeen==='function'&&!idSeen()[me.type+':'+t.id];
+    if(me&&!me.jig&&!me.cw&&!debut&&typeof idSlim==='function'){setTimeout(()=>{if(cur===me&&!me.over)idSlim(me)},260);return}
+    setTimeout(()=>{if(cur===me&&!me.over)_showIntro()},me&&me.replay?420:820);
   };
   const _startLevel=startLevel;
   let inTrans=false;
@@ -331,7 +339,7 @@ const JU=(()=>{
     }
     if(board.classList.contains('jhold')&&!inTrans){
       if($('#modal').classList.contains('on'))holdModal=true;                       // a how-to popup: the wave starts as it closes
-      else if(!me.replay&&!me.jig)holdT=setTimeout(()=>{if(cur===me)unhold()},1350);   // the level card: the wave starts as it leaves
+      else if(!me.replay&&!me.jig)holdT=setTimeout(()=>{if(cur===me)unhold()},500);   // the level card: the wave runs as it leaves
       else afterPaint(()=>{if(cur===me)unhold()});
     }
     if(restart){board.style.opacity='0';afterPaint(()=>{board.style.opacity='';if(cur===me)A(board,[{transform:'scale(.9)',opacity:.2},{transform:'scale(1.025)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.8,.3,1)'})})}

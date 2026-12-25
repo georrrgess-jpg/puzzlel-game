@@ -135,7 +135,7 @@ function rwCloseOverlay(o,done){
 }
 
 /* ====================== the shared chest reveal ======================
-   openChest({title,sub,loot:{c,h,s},done}): a chest drops in, shakes three times with a rising pitch, bursts open with
+   openChest({title,sub,loot:{c,h,s},done}): a chest drops in, shakes twice with a rising pitch, bursts open with
    a fountain, and the loot cards flip out one by one; Collect sends them to their counters. A tap skips the wait. */
 function openChest(o={}){
   const loot=o.loot||{},cards=rwLootCards(loot),light=rwLight();
@@ -155,10 +155,10 @@ function openChest(o={}){
   ov.addEventListener('pointerdown',e=>{if(e.target===go)return;if(!opened)open();else if(ready&&!light)finish()});
   go.onclick=finish;
   if(light){open();return ov}
-  /* drop, land, three shakes with a rising pitch, then the lid bursts */
+  /* drop, land, two shakes with a rising pitch, then the lid bursts */
   rwAt(()=>{sfx.bonk();buzz(25);const[x,y]=centerOf(box);ring(x,y+50,'#fff',220,480)},430);
-  [0,1,2].forEach(k=>rwAt(()=>{box.classList.remove('sh0','sh1');void box.offsetWidth;box.classList.add('sh'+(k%2));sfx.pop(.8+k*.35);buzz(12+k*6)},800+k*330));
-  rwAt(open,800+3*330+120);
+  [0,1].forEach(k=>rwAt(()=>{box.classList.remove('sh0','sh1');void box.offsetWidth;box.classList.add('sh'+(k%2));sfx.pop(.8+k*.5);buzz(12+k*8)},700+k*300));
+  rwAt(open,700+2*300+100);   // about 1.4 s to the burst (a tap opens it at once)
   return ov;
 }
 
@@ -218,7 +218,7 @@ function winCard(d){
     ${stars===3?'':near>0?`<p class="nearmiss">So close! Just ${near} move${near>1?'s':''} from ${stars===2?'★★★':'★★'}. Replay?</p>`:'<p class="nearmiss">Replay to chase 3 stars!</p>'}`,
     daily?[{label:RWI.home,cls:'sec rnd rhome',fn:b=>playExit('home',b)},{label:`<span class="nxm">▶</span><span class="nxt"><small><span class="nx-k">KEEP PLAYING · </span>LEVEL ${S.unlocked}</small><b>${levelName(S.unlocked)}</b></span>`,cls:'big next',fn:b=>playLevel(S.unlocked,{},b)}]
     :[{label:RWI.map,cls:'sec rnd rmap',fn:b=>playExit('map',b)},{label:RWI.replay,cls:'sec rnd rrep',fn:b=>playLevel(n,{},b)},
-      {label:`<span class="nxm" style="--tc:${ni.col}">${ni.icon}</span><span class="nxt"><small><span class="nx-k">NEXT · </span>LEVEL ${n+1}</small><b>${levelName(n+1)}</b></span>`,cls:'big next',fn:b=>playLevel(n+1,{},b)}],
+      {label:`<span class="nxm" style="--tc:${ni.col}">${modeIcon(nt)}</span><span class="nxt"><small><span class="nx-k">NEXT · </span>LEVEL ${n+1}</small><b>${levelName(n+1)}</b></span>`,cls:'big next',fn:b=>playLevel(n+1,{},b)}],
     {cls:'win rwin',back:()=>playExit(daily?'home':'map')});
   const card=$('#modal .card');if(!card)return;
   const q=s=>$(s,card),qa=s=>$$(s,card);

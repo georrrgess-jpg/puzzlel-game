@@ -312,3 +312,9 @@
 .isign i[data-ic],.iedit i[data-ic],.jgpt small i[data-ic]{display:inline-block;font-size:0;vertical-align:-3px;margin-right:4px}
 .isign .svi,.iedit .svi{width:16px;height:16px}
 .jgpt small .svi{width:13px;height:13px}
+/* a banner that lands mid-level is a compact toast under the HUD (js/fx.js pumpBanners sets the top) */
+#banners.inlv{gap:6px}
+#banners.inlv .banner{transform:scale(.86);transform-origin:50% 0}
+/* mode glyphs (modeIcon) and icons inside running text (toasts, the restart tip) */
+.svi.mdi{display:inline-block;vertical-align:-.14em}
+.svi.tic{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.26em;margin:0 1px}

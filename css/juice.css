@@ -98,3 +98,5 @@ html.q-low #hudStars svg.jwarn,html.q-low .meter.jtight .mbar::after,html.q-low 
 #home .playbtn:active,#home .playbtn.jprs{animation:none}
 .jcombo.desk .jcb-in{width:100px;padding:8px 10px 9px}
 .jcombo.desk .jcb-in b{font-size:42px}.jcombo.desk .jcb-in b small{font-size:26px}.jcombo.desk .jcb-in em{font-size:13px}
+/* phones: the badge docks on the HUD's right end, a little smaller (transform composes with the scale/rotate pops) */
+.jcombo.dock{transform:scale(.8);transform-origin:100% 50%;z-index:32}

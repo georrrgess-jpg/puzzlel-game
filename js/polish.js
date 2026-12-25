@@ -69,7 +69,7 @@
   /* map: the "more" button gets a chevron instead of an emoji arrow */
   wrap('renderMap',()=>{const b=$('#mapgrid .more');if(b&&/⬇/.test(b.textContent))b.innerHTML='Show more worlds'+icon('back','dn')});
   /* the play title chip: the Jigsaw and Word Search tracks show the nav glyphs, not emoji */
-  const PT={'🧩':'puzzle','🔤':'letter'};
+  const PT={'🧩':'puzzle','🔤':'letter','🏹':'m_arrows','⏳':'m_tubes','✨':'m_threads','🌸':'m_merge','🌱':'m_blocks','🖼️':'m_pics','🖼':'m_pics'};
   watch('#ptitle',e=>{if(e.firstElementChild)return;const m=LEAD(e.textContent,PT);if(m)e.innerHTML=icon(m[0],'pti')+m[1]});
   watch('#psub',e=>{const si=$('.si',e);if(!si||si.firstElementChild)return;const m=LEAD(si.textContent.trim(),PT);if(m)si.innerHTML=icon(m[0],'pti')});
   watch('#jgSize',e=>{const i=$('i',e);if(i&&!i.firstElementChild&&i.textContent.trim()==='🧩')i.innerHTML=ICON.puzzle});

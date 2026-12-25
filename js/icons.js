@@ -37,7 +37,14 @@ const ICON=(()=>{
     wheel:[['f','M12 2.8a9.4 9.4 0 1 0 .01 0z'],['D',null],['D','M12 11a1.2 1.2 0 1 0 .01 0z'],['D','M9.4 1.6h5.2L12 6.4z']],
     brush:[['f','M14.6 3.8 20.2 9.4 12.4 17.2 6.8 11.6z'],['f','M6 12.6l5.4 5.4c-.6 2.2-3 3.4-6.8 2.6-.6-3.6.6-6.4 1.4-8z']],
     leaf:[['f','M19.6 4.4C9 4 4.4 9 4.6 15.6c0 1.4.4 2.8 1 3.8 6.8.6 13.4-3 14-15z'],['d','M6.4 18.4c3-4 6-6.4 9.4-8.4',1.6]],
-    bolt:[['f','M13.6 2.8 5.4 13.4h5.4l-1.4 7.8 8.2-10.6h-5.4z']]
+    bolt:[['f','M13.6 2.8 5.4 13.4h5.4l-1.4 7.8 8.2-10.6h-5.4z']],
+    /* the six puzzle modes (modeIcon(type) maps INFO[type] to these) */
+    m_arrows:[['f','M3.4 9.4h8.8V5.2l8.4 6.8-8.4 6.8v-4.2H3.4z']],
+    m_tubes:[['s','M8.4 3.6h7.2',2.6],['f','M9.4 4h5.2v13.4a2.6 2.6 0 0 1-5.2 0z'],['D','M10.6 11.4h2.8v6a1.4 1.4 0 0 1-2.8 0z']],
+    m_threads:[['s','M6.4 17 17.6 7',2.2],['f','M6.4 11.8L7.8 15.1L11.3 15.4L8.6 17.7L9.5 21.2L6.4 19.3L3.3 21.2L4.2 17.7L1.5 15.4L5.0 15.1z'],['f','M17.6 1.8L19.0 5.1L22.5 5.4L19.8 7.7L20.7 11.2L17.6 9.3L14.5 11.2L15.4 7.7L12.7 5.4L16.2 5.1z']],
+    m_merge:[['c','12.0 6.8 3.6'],['c','16.9 10.4 3.6'],['c','15.1 16.2 3.6'],['c','8.9 16.2 3.6'],['c','7.1 10.4 3.6'],['D','M12 9.4a2.6 2.6 0 1 0 .01 0z']],
+    m_blocks:[['f','M5.4 3.8h4.4a1.6 1.6 0 0 1 1.6 1.6v4.4a1.6 1.6 0 0 1-1.6 1.6H5.4a1.6 1.6 0 0 1-1.6-1.6V5.4a1.6 1.6 0 0 1 1.6-1.6z'],['f','M14.2 3.8h4.4a1.6 1.6 0 0 1 1.6 1.6v4.4a1.6 1.6 0 0 1-1.6 1.6h-4.4a1.6 1.6 0 0 1-1.6-1.6V5.4a1.6 1.6 0 0 1 1.6-1.6z'],['f','M5.4 12.6h4.4a1.6 1.6 0 0 1 1.6 1.6v4.4a1.6 1.6 0 0 1-1.6 1.6H5.4a1.6 1.6 0 0 1-1.6-1.6v-4.4a1.6 1.6 0 0 1 1.6-1.6z']],
+    m_pics:[['f','M4.2 4.8h15.6a1.6 1.6 0 0 1 1.6 1.6v11.2a1.6 1.6 0 0 1-1.6 1.6H4.2a1.6 1.6 0 0 1-1.6-1.6V6.4a1.6 1.6 0 0 1 1.6-1.6z'],['D','M4.6 17.4l5-6.2 3.6 4.2 2.4-2.6 3.8 4.6z'],['D','M16.4 7.4a1.7 1.7 0 1 0 .01 0z']]
   };
   /* gear: 8 rounded teeth around a disc, built once */
   P.gear[0][1]=(()=>{let d='';const n=8,R=10,r=7.4;for(let i=0;i<n*4;i++){const a=(i/(n*4))*Math.PI*2-Math.PI/2+Math.PI/n/2,q=i%4,rr=q===1||q===2?R:r;
@@ -60,6 +67,8 @@ const ICON=(()=>{
   const I={};for(const k in P)I[k]=build(P[k]);
   return I;
 })();
+/* a puzzle mode's glyph: the SVG for the six modes, the mode's own emoji for anything else */
+const modeIcon=(type,cls)=>ICON['m_'+type]?icon('m_'+type,'mdi'+(cls?' '+cls:'')):(typeof INFO!=='undefined'&&INFO[type]?INFO[type].icon:'');
 const icon=(name,cls)=>cls?ICON[name].replace('class="svi"',`class="svi ${cls}"`):ICON[name];
 /* the same glyph painted gold (shop art, reward chips): bulbs read warm, like the emoji they replace */
 const iconGold=(name,cls)=>icon(name,'gold'+(cls?' '+cls:'')).replace(/url\(#icW\)/g,'url(#icG)');
