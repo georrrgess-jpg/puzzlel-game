@@ -109,7 +109,7 @@ function onJigWin(stars){
   if(S.jig.res&&S.jig.res.n===n)S.jig.res=null;
   const p=jigPage(n);let page=null;
   if(first&&pageDone(p)&&!S.jig.pages[p]){S.jig.pages[p]=1;page=ECON.jig.page;rw.coins+=page.coins;S.hints+=page.hints}
-  const wallet0=S.coins;bannerHold=true;   // banners wait for the win card (js/rewards.js)
+  const wallet0=S.coins;bannerHold=true;if(typeof rwSnap==='function')rwSnap();   // banners wait for the win card (js/rewards.js)
   S.coins+=rw.coins;const xr=addXP(rw.xp);save();
   emit('jig',{stars});if(rw.coins)emit('coins',rw.coins);
   sfx.win();buzz([30,40,60]);confetti();

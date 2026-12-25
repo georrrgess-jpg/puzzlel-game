@@ -169,7 +169,7 @@ function onWin(stars){
   const me=cur,n=cur.level,daily=cur.daily;
   let coins,prev=0,streakBonus=0,chest=0,dstreak=0,chalBonus=0,world=null,bonusAdd=0;
   /* snapshots for the win card: banners wait while it plays (trophies won here are shown in it instead) */
-  bannerHold=true;const streak0=S.streak,wallet0=S.coins,ts0=totalStars(),m0=S.milestone,ach0={...S.ach};
+  bannerHold=true;if(typeof rwSnap==='function')rwSnap();const streak0=S.streak,wallet0=S.coins,ts0=totalStars(),m0=S.milestone,ach0={...S.ach};
   /* a daily is booked to the day it was STARTED (a win after midnight still counts for that day) and only once; a
      replay of a 3-star level earns little XP, no streak bonus and doesn't extend the streak */
   const dd=cur.dday,booked=daily&&S.dchal.last>=dd,replay3=!daily&&(S.stars[n]||0)===3;
@@ -307,7 +307,7 @@ function playLevel(n,opts={},from){Trans.stop();startLevel(n,opts)}
 function playExit(to='map',from){Trans.stop();if(typeof rwReset==='function')rwReset();closeModal();exitLevel();show(to)}
 /* visible coin chips count to the new balance (up: 0.4 s with a bump; down: 0.3 s); hidden ones just update */
 function refreshCoins(){
-  const to=S.coins;
+  const to=window.rwCoinHold!=null?window.rwCoinHold:S.coins;   // js/rewards.js holds the chip while a win card counts the coins in
   $$('.coinval').forEach(e=>{
     if(e._to===to)return;
     const from=e._v!=null?e._v:to;e._to=to;cancelAnimationFrame(e._raf);

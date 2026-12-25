@@ -75,7 +75,7 @@ function onCwWin(stars){
   if(S.cw.res&&S.cw.res.n===n)S.cw.res=null;
   let bonus=null;const key=cwThemeKey(P.round,P.t);
   if(first&&cwThemeDone(P.round,P.t)&&!S.cw.themes[key]){S.cw.themes[key]=1;bonus=ECON.cw.theme;rw.coins+=bonus.coins;S.hints+=bonus.hints}
-  const wallet0=S.coins;bannerHold=true;   // banners wait for the win card (js/rewards.js)
+  const wallet0=S.coins;bannerHold=true;if(typeof rwSnap==='function')rwSnap();   // banners wait for the win card (js/rewards.js)
   S.coins+=rw.coins;const xr=addXP(rw.xp);save();
   emit('cw',{stars});if(rw.coins)emit('coins',rw.coins);
   sfx.win();buzz([30,40,60]);confetti();
