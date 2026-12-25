@@ -78,7 +78,7 @@ function startLevel(n,opts={}){
   }
   /* in a jigsaw the Skip button is Peek (hold it, or tap it, to see the finished picture) */
   /* in a crossword it is Clues (every clue at once) */
-  $('#play').classList.toggle('jigm',jig);$('#play').classList.toggle('cwm',cw);$('#skipBtn').classList.toggle('peekb',jig);$('#skipBtn').firstElementChild.textContent=jig?'👁️':cw?'📋':'⏭️';$('#skipBtn').childNodes[1].textContent=jig?'Peek':cw?'Clues':'Skip';
+  $('#play').classList.toggle('jigm',jig);$('#play').classList.toggle('cwm',cw);$('#skipBtn').classList.toggle('peekb',jig);$('#skipBtn').firstElementChild.innerHTML=ICON[jig?'peek':cw?'clues':'skip'];$('#skipBtn').childNodes[1].textContent=jig?'Peek':cw?'Clues':'Skip';
   $('#undoBtn').disabled=!!cur.puz.noUndo;$('#skipBtn').disabled=daily;$('#undoBtn').hidden=cw;refreshUndo();
   if(typeof idLevel==='function')idLevel(cur);   // level identity: name, world skin, finale/bonus frame (js/identity.js)
   refreshHUD();show('play');sfx.whoosh();
