@@ -64,11 +64,11 @@ function idFrame(){
   b.style.setProperty('--fx',p.offsetLeft+'px');b.style.setProperty('--fy',p.offsetTop+'px');
   b.style.setProperty('--fw',p.offsetWidth+'px');b.style.setProperty('--fh',p.offsetHeight+'px');b.style.setProperty('--fo','1');
 }
-/* long names on narrow phones: the title steps its size down, then the subtitle sheds the mode, the twist's name and
-   the word Level (run once per level and on resize, never per frame) */
 /* steps a one-line label's font size down until its text really fits (a Range measures the text, not the clipped box) */
 function idShrink(e,min){e.style.fontSize='';const w=e.clientWidth;if(!w)return;const r=document.createRange();r.selectNodeContents(e);
   let fs=parseFloat(getComputedStyle(e).fontSize);while(r.getBoundingClientRect().width>w-1&&fs>min){fs-=1;e.style.fontSize=fs+'px'}}
+/* long names on narrow phones: the title steps its size down, then the subtitle sheds the mode, the twist's name and
+   the word Level (run once per level and on resize, never per frame) */
 let idFitW=0;
 function idFit(force){
   const t=$('#ptitle'),s=$('#psub');if(!$('#play').classList.contains('idnamed')||!t.clientWidth)return;
@@ -81,6 +81,7 @@ function idLevel(c){
   const p=$('#play'),b=$('#board');
   if(idRO){idRO.disconnect();idRO=null}
   p.classList.remove('idfin','idbon','idnamed');
+  $('#ptitle').style.fontSize='';$('#psub').classList.remove('f1','f2','f3');
   if(c.jig||c.cw){delete p.dataset.world;b.style.setProperty('--fo','0');return}
   const w=c.daily?today()%12:worldOf(c.level)%12;
   p.dataset.world=w;p.style.setProperty('--wc',WCOL[w]);
