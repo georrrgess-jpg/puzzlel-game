@@ -1,2 +1,265 @@
 'use strict';
-/* juice: AAA update (v10) */
+/* ====================== JUICE: game feel ======================
+   Press feedback, screen and level-to-level transitions, per-level board entrances, the combo meter, HUD reactions,
+   a shared board impact, home idle cues and two latency fixes. Everything animates transform / opacity (WAAPI or a
+   class), skips itself for reduced motion, and the heavier extras step down on the low tier (js/perf.js).
+   This file loads last: it wraps a few harness functions (playLevel, startLevel, show, renderMap) and api.* methods
+   instead of editing them, so each hook is one place. */
+const JU=(()=>{
+  const cheap=()=>REDUCED||Q.tier==='low';
+  const A=(e,k,o)=>{if(!e||!e.animate||REDUCED)return null;try{return e.animate(k,o)}catch(_){return null}};
+  const play=$('#play'),hud=$('.hud');
+
+  /* ---------- 1. instant press feedback with a spring release ----------
+     pointerdown squashes at once (before the click handler swaps the screen or closes the popup), pointerup springs
+     back. It uses the independent `scale` property, so it composes with every existing :active transform. */
+  const PRESS='.btn,.playbtn,.bn,.tool,.node,.chip,.coinbtn,.mtile,.iconbtn,.wtab,.stab,.nextcard,.profile,.jgarr,.jslot,.cwtc,.trt,.iedit';
+  let pressed=null;
+  function release(spring){
+    const b=pressed;pressed=null;if(!b)return;b.classList.remove('jprs');
+    if(spring&&b.isConnected&&!REDUCED){const big=b.classList.contains('playbtn');
+      A(b,[{scale:big?.95:.92},{scale:big?1.04:1.07,offset:.42},{scale:.985,offset:.72},{scale:1}],{duration:big?380:320,easing:'ease-out'})}
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(e.button>0||!e.target.closest)return;const b=e.target.closest(PRESS);
+    if(!b||b.disabled||b.closest('#board'))return;release(false);pressed=b;b.classList.add('jprs');
+  },{passive:true,capture:true});
+  document.addEventListener('pointerup',()=>release(true),{passive:true,capture:true});
+  document.addEventListener('pointercancel',()=>release(false),{passive:true,capture:true});
+
+  /* ---------- 2. screen transitions: content rises in with a stagger; the nav pill slides between tabs ---------- */
+  const RISE={home:'#home .hometop,#home .homemain>*',map:'#map>*',shop:'#shop>*',jig:'#jig>*,#jig .jghub>*',cw:'#cw>*'};
+  function rise(id){
+    if(cheap()||!RISE[id])return;
+    const els=$$(RISE[id]).filter(e=>e.children.length||e.textContent.trim()).slice(0,9);
+    els.forEach((e,i)=>A(e,[{translate:'0 22px',opacity:0},{translate:'0 -3px',opacity:1,offset:.7},{translate:'0 0',opacity:1}],
+      {duration:440,delay:40+i*48,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'}));
+  }
+  const nav=$('#nav'),ind=el('i','jind');
+  let indK='';
+  function navInit(){
+    const on=$('#nav .bn.on');if(!on||nav.classList.contains('jnav'))return;
+    /* the pill copies the active tab's own look (whatever the nav is styled as), then the tabs drop theirs */
+    const cs=getComputedStyle(on);ind.style.backgroundImage=cs.backgroundImage;ind.style.backgroundColor=cs.backgroundColor;
+    ind.style.boxShadow=cs.boxShadow;ind.style.borderRadius=cs.borderRadius;
+    nav.prepend(ind);nav.classList.add('jnav');indK='';navPlace(false);
+  }
+  /* measured right after the screen switch (that frame lays out anyway), so the pill starts sliding with the swap */
+  function navPlace(anim){
+    const b=$('#nav .bn.on');if(!b||!b.offsetWidth||!nav.classList.contains('jnav'))return;
+    const x=b.offsetLeft,y=b.offsetTop,w=b.offsetWidth,h=b.offsetHeight,k=[x,y,w,h].join('|');if(k===indK)return;
+    ind.classList.toggle('jnow',!anim||!indK);indK=k;
+    ind.style.width=w+'px';ind.style.height=h+'px';ind.style.transform=`translate(${x}px,${y}px)`;
+  }
+  addEventListener('resize',()=>requestAnimationFrame(()=>navPlace(false)));
+  function navPop(id){
+    const i=$(`#nav .bn[data-nav="${id}"] i`);
+    if(i&&!cheap())A(i,[{scale:.55,rotate:'-16deg'},{scale:1.32,rotate:'7deg',offset:.5},{scale:.94,rotate:'-2deg',offset:.78},{scale:1,rotate:'0deg'}],{duration:460,easing:'ease-out'});
+  }
+  const _show=show;
+  show=function(id,o){
+    const prev=$('.screen.active');_show(id,o);
+    if(prev&&prev.id!==id&&id!=='play'){rise(id);if(prev.id!=='play')navPop(id)}
+    navPlace(true);
+  };
+
+  /* ---------- 7. a shared board impact (modes may call api.impact(power)) ---------- */
+  let impA=null;
+  function impact(power=1){
+    if(REDUCED||!board.animate)return;
+    power=clamp(+power||0,0,2);if(Q.tier==='low')power=Math.min(power,.5);if(!power)return;
+    if(impA)try{impA.cancel()}catch(_){}
+    const d=6*power,r=()=>(Math.random()*2-1),s=1+.02*power,k=[];
+    for(let i=0;i<5;i++){const f=1-i/5;k.push({transform:`translate(${(r()*d*f).toFixed(1)}px,${(r()*d*f).toFixed(1)}px) scale(${(1+(s-1)*f).toFixed(4)})`})}
+    k.push({transform:'none'});
+    impA=board.animate(k,{duration:240,easing:'ease-out'});
+    if(power>=1)buzz(10+power*15|0);
+  }
+  api.impact=impact;
+  /* the old shake forced a layout to restart its class; this one is a WAAPI wobble */
+  api.shake=()=>{if(REDUCED)return;if(impA)try{impA.cancel()}catch(_){}
+    impA=A(board,[{transform:'none'},{transform:'translateX(-10px) rotate(-1deg)',offset:.2},{transform:'translateX(9px) rotate(1deg)',offset:.4},{transform:'translateX(-6px)',offset:.6},{transform:'translateX(4px)',offset:.8},{transform:'none'}],{duration:400})};
+
+  /* ---------- 4. board entrance patterns, seeded from the level number ---------- */
+  const PATS=['cascade','spiral','diagonal','sides','bloom'];
+  const _stagger=api.stagger;
+  function where(els){
+    const p=els[0].parentElement,m=p&&/repeat\((\d+)/.exec(p.style.gridTemplateColumns||''),n=els.length;
+    if(m){const c=+m[1],rows=Math.ceil(n/c);return els.map((e,i)=>({x:(i%c+.5)/c,y:((i/c|0)+.5)/rows,row:i/c|0,svg:0}))}
+    if(els[0] instanceof SVGElement){
+      return els.map(e=>{const t=/translate\(\s*([-\d.]+)[ ,]+([-\d.]+)/.exec(e.getAttribute('transform')||'');const X=t?+t[1]:50,Y=t?+t[2]:50;return{x:X/100,y:Y/100,row:Y/34|0,svg:1,X,Y}})}
+    return els.map((e,i)=>({x:(i+.5)/n,y:.5,row:0,svg:0,line:1}));
+  }
+  api.stagger=function(els,step=18){
+    if(!els||!els.length)return;
+    if(REDUCED)return _stagger(els,step);
+    const lvl=cur?cur.level+(cur.daily?7:0):1,pat=PATS[hashSeed(lvl,4241)%PATS.length],P=where(els);
+    const D=clamp(step*els.length*.75,260,Q.tier==='low'?420:680);
+    cur&&(cur.entrance=pat);
+    els.forEach((e,i)=>{
+      const p=P[i],dx=p.x-.5,dy=p.y-.5,dist=Math.hypot(dx,dy)/.7071;
+      let t,ex=0,ey=0,es=.3,er=0;
+      if(pat==='cascade'){t=p.line?p.x:p.y*.8+p.x*.2;ey=-54;es=.7}
+      else if(pat==='spiral'){const a=Math.atan2(dy,dx),f=(a+Math.PI)/(2*Math.PI);t=p.line?p.x:clamp(dist*.65+f*.35,0,1);ex=-Math.sin(a)*34;ey=Math.cos(a)*34;er=-50;es=.25}
+      else if(pat==='diagonal'){t=p.line?p.x:(p.x+p.y)/2;ex=-34;ey=-34;er=-22;es=.4}
+      else if(pat==='sides'){const left=p.line||p.svg?dx<0:p.row%2===0;t=p.line?Math.abs(dx)*2:p.y*.6+(left?p.x:1-p.x)*.4;ex=(left?-1:1)*86;es=.75;er=left?8:-8}
+      else{t=p.line?Math.abs(dx)*2:dist;ex=-dx*90;ey=-dy*90;es=0}
+      const k=p.svg?.3:1,s=e.style;
+      s.setProperty('--ex',(p.svg?p.X+ex*k:ex).toFixed(1)+'px');s.setProperty('--ey',(p.svg?p.Y+ey*k:ey).toFixed(1)+'px');
+      s.setProperty('--es',es);s.setProperty('--er',er+'deg');s.animationDelay=Math.round(clamp(t,0,1)*D)+'ms';
+      /* an attribute, not a class: some modes rewrite className on their first render */
+      e.setAttribute('data-jin','');
+      const end=ev=>{if(ev.target!==e||ev.animationName!=='jin')return;e.removeAttribute('data-jin');s.animationDelay='';e.removeEventListener('animationend',end);e.removeEventListener('animationcancel',end)};
+      e.addEventListener('animationend',end);e.addEventListener('animationcancel',end);
+    });
+  };
+
+  /* ---------- 5. the combo meter ---------- */
+  const cb=el('div','jcombo','<div class="jcb-in"><b><small>×</small><i>2</i></b><em>NICE</em><span class="jcbar"><u></u></span></div>');
+  play.appendChild(cb);
+  let cbOn=false,cbTier=-1,cbHide=null,cbPos='';
+  const tierOf=k=>k>=8?3:k>=5?2:k>=2?1:0,TIERW=['','NICE','GREAT','AMAZING'],TIERC=['#fff','#ffd23f','#ff8a2a','#ff4fd8'];
+  function cbPlace(){
+    /* phone: just under the HUD's right end; desktop: centred under the side panel (HUD, tip, coach).
+       Absolute inside #play, so it never takes a grid / flex slot. */
+    const h=hud.getBoundingClientRect(),p=play.getBoundingClientRect();if(!h.width)return;
+    const desk=getComputedStyle(play).display==='grid';
+    let top=h.bottom-p.top+4,right=8;
+    if(desk){let b=h.bottom;['#instr','#coach'].forEach(q=>{const r=$(q).getBoundingClientRect();if(r.height&&r.left<h.right)b=Math.max(b,r.bottom)});top=b-p.top+26;right=p.right-(h.left+h.right)/2-44}
+    const k=Math.round(top)+'|'+Math.round(right);if(k===cbPos)return;cbPos=k;
+    cb.classList.toggle('desk',desk);cb.style.top=Math.max(0,top)+'px';cb.style.right=Math.max(4,right)+'px';
+  }
+  addEventListener('resize',()=>{cbPos='';if(cbOn)cbPlace()});
+  function cbShow(k){
+    const t=tierOf(k);if(!t)return cbOut(true);
+    if(!cbOn)cbPlace();
+    if(cbHide){try{cbHide.cancel()}catch(_){}cbHide=null}
+    cb.dataset.t=t;$('i',cb).textContent=k;$('em',cb).textContent=TIERW[t];
+    const lo=[0,2,5,8][t],hi=[0,5,8,12][t];$('.jcbar u',cb).style.transform=`scaleX(${clamp((k-lo+1)/(hi-lo+1),.08,1).toFixed(3)})`;
+    const up=t>cbTier;cbTier=t;
+    if(!cbOn){cbOn=true;cb.classList.add('on');A(cb,[{scale:.3,rotate:'-20deg',opacity:0},{scale:1.25,rotate:'6deg',opacity:1,offset:.6},{scale:1,rotate:'0deg',opacity:1}],{duration:420,easing:'ease-out'})}
+    else if(up){A(cb,[{scale:1},{scale:1.5,rotate:'-8deg',offset:.4},{scale:.92,rotate:'4deg',offset:.7},{scale:1,rotate:'0deg'}],{duration:520,easing:'ease-out'})}
+    else A($('b',cb),[{scale:1.45},{scale:1}],{duration:260,easing:'cubic-bezier(.3,1.7,.5,1)'});
+    if(up&&cbOn&&t>=2){
+      const r=cb.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+      if(!cheap()){burst(x,y,TIERC[t],t>=3?22:14,t>=3?1.1:.8);ring(x,y,'#fff',110,480)}
+      const[bx,by]=centerOf(board);floatText(bx,Math.max(by-board.clientHeight*.22,y+r.height),TIERW[t]+'!',true);const f=document.body.lastElementChild;if(f&&f.classList.contains('ftxt'))f.classList.add('jtier','t'+t);
+      impact(t>=3?.6:.35);sfx.star(t-1);
+    }
+  }
+  function cbOut(now){
+    if(!cbOn)return;cbOn=false;cbTier=-1;
+    if(now||REDUCED){cb.classList.remove('on');return}
+    cbHide=A(cb,[{translate:'0 0',opacity:1},{translate:'0 14px',opacity:0}],{duration:280,easing:'ease-in',fill:'forwards'});
+    const h=cbHide;if(h)h.onfinish=()=>{if(!cbOn){cb.classList.remove('on');try{h.cancel()}catch(_){}}};else cb.classList.remove('on');
+  }
+  const _good=api.good,_meh=api.meh;
+  api.good=function(e,o){
+    const before=document.body.lastElementChild;
+    _good.call(api,e,o);if(!cur||cur.over){cbOut(true);return}
+    const k=cur.combo;cur.bestCombo=Math.max(cur.bestCombo||0,k);
+    /* the floating combo text grows with the combo, in the tier colour */
+    const f=document.body.lastElementChild;
+    if(f&&f!==before&&f.classList.contains('ftxt')){const fs=20+Math.min(k,10)*1.6,hw=f.textContent.length*fs*.3+10;
+      f.style.fontSize=fs+'px';f.style.color=TIERC[tierOf(k)];f.style.left=clamp(parseFloat(f.style.left)||0,hw,innerWidth-hw)+'px'}
+    cbShow(k);
+  };
+  api.meh=function(){_meh.call(api);cbOut()};
+  const _win=api.win,_fail=api.fail;
+  api.win=function(st){cbOut();$$('#hudStars svg.jwarn').forEach(s=>s.classList.remove('jwarn'));return _win.call(api,st)};
+  api.fail=function(t,m){cbOut();return _fail.call(api,t,m)};
+  /* undo resets the combo without telling the api; refreshUndo runs right after it */
+  const _ru=refreshUndo;
+  refreshUndo=function(){_ru();if(cbOn&&(!cur||cur.over||cur.combo<2))cbOut()};
+
+  /* ---------- 6. HUD reactions: move bump, star warning, a lost star falls off ---------- */
+  let lastM=-1;
+  const _moves=api.moves;
+  api.moves=function(m,s3,s2,limit,label){
+    _moves.call(api,m,s3,s2,limit,label);
+    const info=$('#hudInfo'),mv=$('.mv',info),n=m<=s3?3:m<=s2?2:1;
+    if(m!==lastM&&lastM>=0&&m>0&&mv&&!REDUCED)A(mv,[{scale:1.55,color:'#ffe066'},{scale:.92,offset:.6},{scale:1}],{duration:300,easing:'ease-out'});
+    lastM=m;
+    const left=n===3?s3-m:n===2?s2-m:limit?limit-m:99,tight=left>=0&&left<=1&&!(cur&&cur.over);
+    const meter=$('.meter',info);if(meter)meter.classList.toggle('jtight',tight);
+    $$('#hudStars svg').forEach((s,i)=>s.classList.toggle('jwarn',tight&&i===n-1));
+    if(tight&&!REDUCED){const mk=$('.mk',info);if(mk)A(mk,[{scale:'1.35 .75'},{scale:'.85 1.2',offset:.45},{scale:1}],{duration:320,easing:'ease-out'})}
+  };
+  const _setStars=api.setStars;
+  api.setStars=function(n){
+    if(!REDUCED&&cur&&!cur.over)$$('#hudStars svg').forEach((s,i)=>{if(i>=n&&s.classList.contains('on'))dropStar(s)});
+    _setStars.call(api,n);
+  };
+  function dropStar(s){
+    const r=s.getBoundingClientRect();if(!r.width)return;
+    const d=el('div','jdrop',STAR);d.style.left=r.left+'px';d.style.top=r.top+'px';d.style.width=r.width+'px';d.style.height=r.height+'px';
+    document.body.appendChild(d);
+    const a=A(d,[{transform:'translate(0,0) rotate(0) scale(1.15)',opacity:1},{transform:'translate(6px,-14px) rotate(-18deg) scale(1.2)',opacity:1,offset:.2},{transform:'translate(26px,110px) rotate(70deg) scale(.8)',opacity:0}],{duration:760,easing:'cubic-bezier(.45,0,.9,.55)'});
+    if(a)a.onfinish=()=>d.remove();else d.remove();
+    if(!cheap())burst(r.left+r.width/2,r.top+r.height/2,'#9a93b8',8,.55);
+  }
+
+  /* ---------- 3. level to level: the old board leaves, the new one lands; the title rolls ---------- */
+  let pend=0,outA=null;
+  const _playLevel=playLevel;
+  const ttl=$('#ptitle'),psub=$('#psub');
+  playLevel=function(n,opts={},from){
+    const tk=++pend,inPlay=play.classList.contains('active')&&!!cur;
+    if(REDUCED){_playLevel(n,opts,from);return}
+    if(!inPlay){
+      /* 9. latency: let the press frame paint before the level builds */
+      requestAnimationFrame(()=>setTimeout(()=>{if(tk===pend)_playLevel(n,opts,from)},0));return;
+    }
+    const replay=cur.level===n&&!opts.daily===!cur.daily;
+    closeModal();board.classList.add('jbusy');
+    if(outA)try{outA.cancel()}catch(_){}
+    outA=A(board,replay?[{transform:'none',opacity:1},{transform:'scale(.9)',opacity:0}]:[{transform:'none',opacity:1},{transform:'translateX(-30%) scale(.9) rotate(-2deg)',opacity:0}],{duration:replay?170:220,easing:'cubic-bezier(.5,0,.9,.5)',fill:'forwards'});
+    A(ttl,[{translate:'0 0',opacity:1},{translate:'0 -.75em',opacity:0}],{duration:180,easing:'ease-in',fill:'forwards'});
+    setTimeout(()=>{
+      if(tk!==pend)return;board.classList.remove('jbusy');
+      inTrans=true;try{_playLevel(n,opts,from)}finally{inTrans=false}
+      if(outA){try{outA.cancel()}catch(_){}outA=null}
+      ttl.getAnimations&&ttl.getAnimations().forEach(a=>a.cancel());
+      if(!cur||cur.level!==n)return;
+      A(board,replay?[{transform:'scale(.88)',opacity:0},{transform:'scale(1.03)',opacity:1,offset:.65},{transform:'none',opacity:1}]
+        :[{transform:'translateX(32%) scale(.92) rotate(2deg)',opacity:0},{transform:'translateX(-2.5%) scale(1.01)',opacity:1,offset:.62},{transform:'none',opacity:1}],{duration:replay?320:420,easing:'cubic-bezier(.2,.8,.3,1)'});
+      rollTitle();
+    },replay?170:220);
+  };
+  function rollTitle(){
+    A(ttl,[{translate:'0 .8em',opacity:0},{translate:'0 -.12em',opacity:1,offset:.65},{translate:'0 0',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.3,1)'});
+    A(psub,[{translate:'0 .6em',opacity:0},{translate:'0 0',opacity:1}],{duration:340,delay:90,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'});
+  }
+  const _startLevel=startLevel;
+  let inTrans=false;
+  startLevel=function(n,opts){
+    cbOut(true);cbPos='';lastM=-1;
+    /* a restart on the play screen (not through playLevel's slide): the fresh board zooms back in */
+    const restart=!inTrans&&!REDUCED&&play.classList.contains('active')&&!!cur&&cur.level===n;
+    const r=_startLevel(n,opts);
+    if(restart&&cur&&cur.level===n){A(board,[{transform:'scale(.9)',opacity:.2},{transform:'scale(1.025)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.8,.3,1)'})}
+    const me=cur;if(me)me.bestCombo=0;
+    return r;
+  };
+
+  /* ---------- 9b. the map: entrance pops only for nodes near the current level ---------- */
+  const _renderMap=renderMap;
+  renderMap=function(more){
+    const r=_renderMap(more),g=$('#mapgrid');g.classList.add('jmap');
+    const c=$('#mapgrid .node.cur'),lim=c?+c.dataset.n:S.unlocked;
+    $$('#mapgrid .node').forEach(nd=>nd.classList.toggle('vin',Math.abs(+nd.dataset.n-lim)<=6));
+    /* the YOU ARE HERE tag drops in */
+    const h=$('#mapgrid .node.cur .here');if(h&&!cheap()&&!more)A(h,[{transform:'translateY(-40px)',opacity:0},{transform:'translateY(4px)',opacity:1,offset:.6},{transform:'translateY(-2px)',offset:.8},{transform:'none',opacity:1}],{duration:560,delay:260,easing:'ease-out',fill:'backwards'});
+    return r;
+  };
+
+  /* ---------- 8. home idle life: the chest near-full glow is CSS; the logo gets a rare sparkle ---------- */
+  setInterval(()=>{
+    if(cheap()||document.hidden||Q.modal||!$('#home').classList.contains('active'))return;
+    const ls=$$('#logoWord span');if(!ls.length)return;const L=ls[Math.random()*ls.length|0];
+    const s=el('i','jspark');L.appendChild(s);setTimeout(()=>s.remove(),700);
+  },6500);
+
+  requestAnimationFrame(navInit);
+  return{impact,rise,cbShow,cbOut};
+})();
