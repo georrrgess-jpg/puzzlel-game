@@ -113,3 +113,67 @@
 @keyframes gfok{from{opacity:.35}to{opacity:1}}
 html.q-low .tube.sel .gf-run{animation:none;opacity:.22}
 html.q-low .tube.ok .gf-ok{animation:none;opacity:.8}
+
+/* ================= Sand Tubes twists ================= */
+/* tube height follows its capacity (vials are shorter); classic tubes keep --cap 4 */
+.tube{height:calc(var(--seg)*var(--cap,4) + 22px)}
+.gf-tk{height:calc(var(--seg)*var(--cap,4))}
+
+/* ---- Hidden Sands: buried layers are slate-grey grain with a '?' until they reach the top ---- */
+.seg.hid{color:#ffffffc8;font-size:calc(var(--seg)*.5);font-weight:800;text-shadow:0 1px 0 #0007;
+  background:var(--sand,none) 0 0/120px 120px,repeating-linear-gradient(135deg,#ffffff0d 0 4px,transparent 4px 9px),
+    linear-gradient(90deg,#a2a6bb 0,#7a7f97 26%,#62677e 55%,#3f4357 100%);
+  box-shadow:inset 0 -1px 0 #0005,inset 0 1px 0 #ffffff24}
+.tt-mystery .tube{border-color:#c9cde655}
+/* the reveal: a grey cover (with its own mound) sits over the true colour, then flips away and flashes once the tube is back down */
+.seg.rev::after{content:'?';position:absolute;left:0;right:0;bottom:0;top:calc(var(--seg)*-.16);z-index:2;display:grid;place-items:center;
+  color:#ffffffd0;font-weight:800;font-size:calc(var(--seg)*.5);border-radius:50% 50% 0 0/calc(var(--seg)*.18) calc(var(--seg)*.18) 0 0;
+  background:var(--sand,none) 0 0/120px 120px,linear-gradient(90deg,#a2a6bb 0,#7a7f97 26%,#62677e 55%,#3f4357 100%);
+  transform-origin:50% 100%;animation:tw-unveil .45s cubic-bezier(.5,0,.6,1) .5s both;pointer-events:none}
+@keyframes tw-unveil{0%{transform:none;opacity:1}45%{transform:scaleY(1.15) scaleX(1.06);opacity:1}100%{transform:translateY(calc(var(--seg)*-.9)) scale(.4) rotate(-14deg);opacity:0}}
+.seg.rev{animation:tw-revpop .5s cubic-bezier(.3,1.7,.5,1) .62s both}
+@keyframes tw-revpop{0%{transform:none}40%{transform:scale(1.12,1.08)}100%{transform:none}}
+html.q-low .seg.rev::after{animation-duration:.01s}
+
+/* ---- Sealed Tubes: a steel cap with a gunmetal padlock badge on it (its gold number = tubes still to sort), riveted
+   steel straps around the glass and a dark frost over the sand, so a locked tube reads as out of play at a glance.
+   Nothing sits over the top layer of sand: that is the layer the player plans with ---- */
+.tw-seal{position:absolute;left:-8px;right:-8px;top:-17px;height:16px;z-index:6;pointer-events:none;transition:opacity .2s}
+.tw-cap{position:absolute;left:0;right:0;top:0;height:16px;border-radius:6px 6px 3px 3px;
+  background:repeating-linear-gradient(90deg,#ffffff00 0 3px,#ffffff30 3px 4px),linear-gradient(180deg,#f2f5fb,#aab2c4 40%,#6b7388 80%,#4a5163);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 #0004,0 3px 2px #0007}
+.tw-seal b{position:absolute;left:50%;top:8px;transform:translate(-50%,-50%);height:clamp(20px,calc(var(--seg)*.36 + 8px),28px);padding:0 7px 0 6px;
+  display:flex;align-items:center;gap:4px;border-radius:99px;white-space:nowrap;box-sizing:border-box;
+  color:#ffd56a;font-weight:900;font-size:clamp(12px,calc(var(--seg)*.22 + 6px),17px);line-height:1;text-shadow:0 1px 0 #000a;
+  background:linear-gradient(180deg,#5a6376,#2a303c 55%,#171b23);border:2px solid #e6b54a;
+  box-shadow:0 3px 5px #0009,inset 0 1px 0 #ffffff40,0 0 0 1px #0006}
+/* a little gold padlock drawn in CSS before the number */
+.tw-lk{position:relative;display:block;width:9px;height:7px;margin-top:4px;border-radius:2px;background:linear-gradient(180deg,#ffe49a,#d9a136);flex:none}
+.tw-lk::before{content:'';position:absolute;left:1.5px;bottom:6px;width:6px;height:5px;box-sizing:border-box;border:2px solid #f2c75e;border-bottom:0;border-radius:4px 4px 0 0}
+/* straps sit outside the glass (wider than the tube) with a rivet at each end; the frost darkens the sand behind */
+.tw-bars{position:absolute;inset:0;z-index:4;pointer-events:none;transition:opacity .25s}
+.tw-bars::before{content:'';position:absolute;inset:4px 4px 2px;border-radius:0 0 calc(var(--seg)*.56) calc(var(--seg)*.56);
+  background:linear-gradient(180deg,#101626a8,#10162670 40%,#10162680),repeating-linear-gradient(135deg,#d6e2ff10 0 3px,transparent 3px 7px)}
+.tw-bars i{position:absolute;left:-5px;right:-5px;height:9px;border-radius:3px;
+  background:radial-gradient(circle at 5px 50%,#eef2fa 0 1.6px,#59617380 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 5px) 50%,#eef2fa 0 1.6px,#59617380 2.2px,transparent 2.8px),
+    linear-gradient(180deg,#b4bccc,#6b7386 40%,#3c4352 85%,#2a2f3a);
+  box-shadow:0 2px 3px #0008,inset 0 1px 0 #ffffff80}
+.tw-bars i:first-child{top:31%}.tw-bars i:last-child{top:69%}
+.tube.sealable:not(.sealed):not(.keep) .tw-seal,.tube.sealable:not(.sealed):not(.keep) .tw-bars{opacity:0}
+.tube.sealed{border-color:#d6dcea88}
+.tube.sealed .gf-sh{opacity:.85}
+/* the white flash when a seal cracks (played by tubes.js breakSeal) */
+.tw-flash{position:absolute;left:50%;top:8px;width:calc(var(--seg)*1.3);height:calc(var(--seg)*1.3);margin:calc(var(--seg)*-.65) 0 0 calc(var(--seg)*-.65);border-radius:50%;
+  pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0 22%,#fff8d0b0 40%,transparent 70%)}
+
+/* ---- Tiny Vials: both spare tubes are short aqua-glass vials (any colour goes in) with a gold lip and a 'max N' tag; the rack stands on one shelf line ---- */
+.tubes.tt-vials{align-items:flex-end}
+.tube.vial{border-color:#6ff3e47a;
+  background:linear-gradient(90deg,#9ffff238 0,#5fe3d212 18%,#ffffff00 42%,#ffffff00 66%,#5fe3d220 84%,#9ffff240 100%),linear-gradient(180deg,#3fd6c60c,#3fd6c628);
+  box-shadow:inset 0 -8px 14px #6ff3e420,inset 0 0 0 1px #6ff3e418,0 14px 16px -8px #0009}
+.tube.vial::before{background:linear-gradient(180deg,#fff4c8,#f0c35a 55%,#b8862a);box-shadow:0 2px 3px #0005,inset 0 -1px 0 #ffffff80}
+.tw-tag{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);white-space:nowrap;pointer-events:none;z-index:3;
+  padding:2px 7px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.02em;color:#053a35;
+  background:linear-gradient(180deg,#c9fff8,#3fd6c6);box-shadow:0 2px 0 #0005,0 0 10px #3fd6c666}
+.tube.vial.sel .tw-tag,.tube.vial.hint .tw-tag{opacity:0}
+.tube.vial.ok{border-color:#b9fff7}
