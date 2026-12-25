@@ -215,3 +215,100 @@
 .quest .qi.qsvg .svi{width:30px;height:30px}
 .tart.n1 .svi{left:14%;top:12%;width:72%;height:72%}
 @media (max-width:360px){.stab i[data-ic]{display:none}}
+
+/* ================= revision 2 ================= */
+/* popup medals: a glossy tinted disc with a big glyph (it read as an empty dark hole) */
+.medal.pmedal span{background:radial-gradient(circle at 34% 24%,#ffffffa0 0,#ffffff00 42%),linear-gradient(170deg,var(--m1),var(--m2) 55%,var(--m3));
+  box-shadow:inset 0 -4px 0 #0003,inset 0 3px 0 #ffffffa0,0 0 0 2px #ffffff80,0 4px 10px #0005}
+.medal.mt-gold{--m1:#fff1a0;--m2:#ffc12e;--m3:#e07800}
+.medal.mt-green{--m1:#a8ffcf;--m2:#2ecc8f;--m3:#118a5a}
+.medal.mt-violet{--m1:#d2bcff;--m2:#8a5bff;--m3:#4a24b8}
+.medal span .svi.mdl{width:68%;height:68%}
+
+/* tool price: the same dark pill with a gold rim at every size, never a red alert bubble on the rim */
+.tool .badge:has(.coin){height:21px;min-width:0;padding:0 8px 0 4px;gap:3px;font-size:12px;color:#fff;
+  border:2px solid #ffe7a0;background:linear-gradient(180deg,#5a2fb0,#3a1a80);box-shadow:0 2px 0 #1a0a40,0 3px 6px #0006}
+.tool .badge:has(.coin){top:43px;right:auto;left:50%;transform:translateX(-50%)}
+@media (min-width:860px) and (min-height:480px) and (min-aspect-ratio:5/4){
+  .tool .badge:has(.coin){position:static;order:2;margin-left:auto;flex:none;width:auto;max-width:none;transform:none;height:24px;font-size:13px;padding:0 9px 0 5px}
+  .tool:has(.badge .coin)::after{order:3;margin-left:8px}
+}
+
+/* shop: a saturated violet body; the tier colour is the rim, a top band and the icon tile */
+.shoplist .item{background:linear-gradient(180deg,color-mix(in srgb,var(--tc,#8a5bff) 34%,transparent) 0,transparent 42%),linear-gradient(180deg,#3d2596,#241462) !important;
+  border:2px solid color-mix(in srgb,var(--tc,#8a5bff) 75%,#fff) !important;box-shadow:inset 0 1.5px 0 #ffffff55,0 4px 0 #120842,0 8px 16px #0004}
+.shoplist .item.deal{background:linear-gradient(180deg,#ffb86a55 0,transparent 45%),linear-gradient(170deg,#7a2fc0,#4a1a96 60%,#341078) !important;border-color:#ffc27a !important}
+.shoplist .item.deal small s{color:#ffffffb0;text-decoration-color:#ff6a8a;text-decoration-thickness:2px}
+.shoplist .item.deal small s .coin{filter:grayscale(.6);opacity:.8}
+.shoplist .item.best{background:linear-gradient(180deg,#5affa040 0,transparent 42%),linear-gradient(180deg,#3d2596,#241462) !important}
+.item .bpp{display:block}
+.shoplist .item>.ic:has(.g-hint){background:radial-gradient(circle at 50% 36%,#7a5ae8 0,#4a2ab8 50%,#2a1478);box-shadow:inset 0 2px 0 #ffffff60,inset 0 -3px 0 #0004,0 0 0 2px #ffd366,0 3px 6px #0005}
+.shoplist .item.best::before{top:11px;right:-37px;width:126px;font-size:9px;padding:2px 0}
+.shoplist .item.best .tx{padding-top:10px}
+/* gold glyph art: the hint bulbs read warm like the emoji did */
+.tart .svi.gold{filter:drop-shadow(0 1px 0 #7a3a00)}
+.tart.n10 .glow{position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,#fff6b0d0 0,#ffd04a60 40%,transparent 70%)}
+.tart.n10 .svi{left:21%;top:16%;width:58%;height:58%}
+.tart.n10 .svi:nth-of-type(1){transform:translate(-50%,26%) rotate(-36deg) scale(.74)}
+.tart.n10 .svi:nth-of-type(2){transform:translate(-26%,-8%) rotate(-16deg) scale(.86)}
+.tart.n10 .svi:nth-of-type(3){transform:translate(50%,26%) rotate(36deg) scale(.74)}
+.tart.n10 .svi:nth-of-type(4){transform:translate(26%,-8%) rotate(16deg) scale(.86)}
+.tart.n10 .svi:nth-of-type(5){transform:translateY(12%) scale(1.08)}
+.tart.n10 em{font-size:14px;padding:2px 8px;right:-10px;bottom:-8px;background:linear-gradient(180deg,#fff,#ffe066 40%,#ff9a1f)}
+.tart.n10 .spk.s2{top:auto;left:auto;right:2px;top:4px;width:8px;height:8px}
+
+/* the moon: off-centre in landscape so it never sits behind a centred title, its reflection stripes gone */
+#scene .glint,#scene .sfx .moon,#scene .sfx .halo{display:none}
+.pmoon{display:none;position:absolute;z-index:1;left:3.2vw;top:8vh;width:clamp(64px,6.4vw,110px);aspect-ratio:1;pointer-events:none}
+.pmoon::before{content:'';position:absolute;inset:-90%;border-radius:50%;background:radial-gradient(circle,#ffe9c838 0,#ffb8e014 40%,transparent 68%)}
+.pmoon svg{position:relative;width:100%;height:100%;filter:drop-shadow(0 0 16px #ffe7b370)}
+@media (min-aspect-ratio:4/5){
+  #scene circle[r="38"],#scene circle[r="190"]{display:none}
+}
+@media (min-aspect-ratio:4/5) and (min-height:600px){
+  #scene:has(.scn.on #home-hs) .pmoon,#scene:has(.scn.on .sfx) .pmoon{display:block}
+}
+
+/* trophies: category chips with glyphs, locked badges as a dark silhouette with a rim light */
+.trt{display:inline-flex;align-items:center;gap:5px}
+.trt .svi.tri{width:17px;height:17px}
+.trcup span .svi.tcup{width:66%;height:66%}
+.ach:not(.got) .am i{filter:brightness(0) invert(.2) sepia(.5) hue-rotate(215deg) saturate(2.2) drop-shadow(0 -1px 0 #c6b4ff);opacity:.95}
+
+/* quests: glossy tinted squircles, like the home tiles */
+.quest .qi.pq{--q1:#b9a2ff;--q2:#7a52f0;--q3:#4422b0;background:radial-gradient(circle at 32% 22%,#ffffff90 0,#ffffff00 46%),linear-gradient(165deg,var(--q1),var(--q2) 55%,var(--q3));
+  box-shadow:inset 0 -3px 0 #0003,inset 0 2px 0 #ffffffa0,0 0 0 2px #ffffff60,0 3px 8px #0004}
+.quest .qi.pq[data-tone=gold]{--q1:#fff1a0;--q2:#ffc12e;--q3:#d87000}
+.quest .qi.pq[data-tone=pink]{--q1:#ffc0dc;--q2:#ff5a9a;--q3:#b81a5a}
+.quest .qi.pq[data-tone=orange]{--q1:#ffd0a0;--q2:#ff8a2a;--q3:#c04a00}
+.quest .qi.pq[data-tone=blue]{--q1:#a8dcff;--q2:#3a9aff;--q3:#1a50c0}
+.quest .qi.pq[data-tone=teal]{--q1:#a0fff0;--q2:#1ac8b0;--q3:#0a7a70}
+.quest .qi.qsvg .svi{width:62%;height:62%}
+.quest .qi.pq[data-tone=gold] .svi.gold{filter:drop-shadow(0 0 0 #fff)}
+.quest .qi.pq[data-tone=gold] .cstack{transform:scale(1.1)}
+.bonusq .qi.pq{--q1:#ffc0dc;--q2:#ff5a9a;--q3:#b81a5a}
+
+/* home tiles: a bigger glyph */
+#home .mtile i .svi{width:72%;height:72%}
+
+/* daily reward: legible reward glyphs, a gold bulb on a dark chip, claimed days fade their art */
+.day b .ric .svi{width:16px;height:16px}
+.dart .hbk{position:absolute;right:-9px;bottom:-6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#1a0c48;box-shadow:0 0 0 1.5px #ffd36690,0 2px 3px #0007}
+.dart .hbk .svi{width:18px;height:18px}
+.day.got i.dart,.day.got b{opacity:.16}
+
+/* small glyphs inside text */
+.svi.pti{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;margin-right:5px}
+#psub .si .svi.pti{width:15px;height:15px;margin-right:2px}
+.svi.hsm{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:4px}
+#mapgrid .more{display:flex;align-items:center;justify-content:center;gap:8px;margin-left:auto;margin-right:auto}
+.svi.dn{display:inline-block;width:18px;height:18px;transform:rotate(-90deg)}
+#jgSize i .svi{width:1.1em;height:1.1em;display:inline-block;vertical-align:-.18em}
+
+/* settings: an off switch shows the muted glyph on a grey disc */
+.set .si.off{filter:grayscale(1) brightness(.9)}
+/* play top bar: the help button in the same violet set as the back button */
+#play #helpBtn,#helpBtn{background:linear-gradient(180deg,#8a66f0,#5a36c8 60%,#4a28b0);border:2px solid #ffffff70;box-shadow:inset 0 2px 0 #ffffff70,inset 0 -3px 0 #0003,0 4px 0 #2a1470,0 8px 14px #0004;text-shadow:0 2px 0 #2a1460,1px 0 0 #2a1460,-1px 0 0 #2a1460}
+.isign i[data-ic],.iedit i[data-ic],.jgpt small i[data-ic]{display:inline-block;font-size:0;vertical-align:-3px;margin-right:4px}
+.isign .svi,.iedit .svi{width:16px;height:16px}
+.jgpt small .svi{width:13px;height:13px}

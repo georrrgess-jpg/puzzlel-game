@@ -34,7 +34,7 @@ const ICON=(()=>{
     plus:[['s','M12 5.5v13M5.5 12h13',3.4]],
     check:[['s','M5 12.6l4.4 4.4L19 7.4',3.4]],
     calendar:[['f','M5.4 5.4h13.2a1.8 1.8 0 0 1 1.8 1.8v11.4a1.8 1.8 0 0 1-1.8 1.8H5.4a1.8 1.8 0 0 1-1.8-1.8V7.2a1.8 1.8 0 0 1 1.8-1.8z'],['s','M8.4 3.2v4M15.6 3.2v4',2.4],['D','M3.6 7.2a1.8 1.8 0 0 1 1.8-1.8h13.2a1.8 1.8 0 0 1 1.8 1.8V10H3.6z'],['D','M7 12.6h2.6v2.4H7zM10.7 12.6h2.6v2.4h-2.6zM14.4 12.6H17v2.4h-2.6z']],
-    wheel:[['f','M12 2.8a9.2 9.2 0 1 0 .01 0z'],['d','M12 4.4v15.2M4.4 12h15.2M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4',1.4],['D','M12 9.6a2.4 2.4 0 1 0 .01 0z']],
+    wheel:[['f','M12 2.8a9.4 9.4 0 1 0 .01 0z'],['D',null],['D','M12 11a1.2 1.2 0 1 0 .01 0z'],['D','M9.4 1.6h5.2L12 6.4z']],
     brush:[['f','M14.6 3.8 20.2 9.4 12.4 17.2 6.8 11.6z'],['f','M6 12.6l5.4 5.4c-.6 2.2-3 3.4-6.8 2.6-.6-3.6.6-6.4 1.4-8z']],
     leaf:[['f','M19.6 4.4C9 4 4.4 9 4.6 15.6c0 1.4.4 2.8 1 3.8 6.8.6 13.4-3 14-15z'],['d','M6.4 18.4c3-4 6-6.4 9.4-8.4',1.6]],
     bolt:[['f','M13.6 2.8 5.4 13.4h5.4l-1.4 7.8 8.2-10.6h-5.4z']]
@@ -42,6 +42,10 @@ const ICON=(()=>{
   /* gear: 8 rounded teeth around a disc, built once */
   P.gear[0][1]=(()=>{let d='';const n=8,R=10,r=7.4;for(let i=0;i<n*4;i++){const a=(i/(n*4))*Math.PI*2-Math.PI/2+Math.PI/n/2,q=i%4,rr=q===1||q===2?R:r;
     d+=(i?'L':'M')+(12+Math.cos(a)*rr).toFixed(2)+' '+(12+Math.sin(a)*rr).toFixed(2)}return d+'z'})();
+  /* wheel: four dark wedges out of eight around a white hub, a pointer notch on top */
+  P.wheel[1][1]=(()=>{let d='';const c=12,cy=12.2,R=7.9,r=2.9;for(let i=0;i<8;i+=2){const a0=i/8*Math.PI*2-Math.PI/2+Math.PI/8,a1=a0+Math.PI/4,
+    pt=(a,rr)=>(c+Math.cos(a)*rr).toFixed(2)+' '+(cy+Math.sin(a)*rr).toFixed(2);
+    d+=`M${pt(a0,r)}L${pt(a0,R)}A${R} ${R} 0 0 1 ${pt(a1,R)}L${pt(a1,r)}A${r} ${r} 0 0 0 ${pt(a0,r)}z`}return d})();
   const circ=s=>{const[x,y,r]=s.split(' ').map(Number);return`M${x} ${y-r}a${r} ${r} 0 1 0 .01 0z`};
   const build=parts=>{
     let ink='',body='',det='';
@@ -57,10 +61,12 @@ const ICON=(()=>{
   return I;
 })();
 const icon=(name,cls)=>cls?ICON[name].replace('class="svi"',`class="svi ${cls}"`):ICON[name];
+/* the same glyph painted gold (shop art, reward chips): bulbs read warm, like the emoji they replace */
+const iconGold=(name,cls)=>icon(name,'gold'+(cls?' '+cls:'')).replace(/url\(#icW\)/g,'url(#icG)');
 /* the shared white sheen every glyph paints with (user space, so straight strokes still get it) */
 (()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('aria-hidden','true');s.setAttribute('width','0');s.setAttribute('height','0');
   s.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
-  s.innerHTML='<defs><linearGradient id="icW" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="21"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fbf8ff"/><stop offset="1" stop-color="#d6cbff"/></linearGradient></defs>';
+  s.innerHTML='<defs><linearGradient id="icW" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="21"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fbf8ff"/><stop offset="1" stop-color="#d6cbff"/></linearGradient><linearGradient id="icG" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="20"><stop offset="0" stop-color="#fffbe0"/><stop offset=".35" stop-color="#ffe36a"/><stop offset=".75" stop-color="#ffb020"/><stop offset="1" stop-color="#e07a00"/></linearGradient></defs>';
   document.body.prepend(s)})();
 function fillIcons(root){(root||document).querySelectorAll('[data-ic]').forEach(e=>{if(!e.firstElementChild&&ICON[e.dataset.ic])e.innerHTML=ICON[e.dataset.ic]})}
 fillIcons();
