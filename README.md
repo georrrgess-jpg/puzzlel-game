@@ -63,6 +63,53 @@ a how-to card, and a built-in solver that guarantees each level can be finished.
 - **Also at home on a computer**: in any landscape window from about 860x480, a desktop layout with a navigation rail, a two-column home and
   large boards (see v8 below). Keyboard: Z or U undo, H hint, R restart, M music, Esc back, Enter for a popup's main button.
 
+## What's new in v10 (the big update: twists, named levels, rewards and a premium look)
+
+**New kinds of levels, not new numbers.** From world 2 on, every mode gets **twists**: new rules, pieces and goals
+that the level generator builds in. Each mode has three, and they debut one at a time (one new twist per mode about every
+12 levels) with a **NEW TWIST** card that teaches the rule in one line. After that, levels mix the twists you have met
+with an occasional classic board, and a world finale always brings the newest one. Every twist level is solvable (checked
+by `tools/twists.cjs` at several difficulty tiers), and undo, restart, hints and resume all work with it.
+
+| Mode | Twists |
+|---|---|
+| 🏹 Arrow Escape | **Rolling Boulders** (bump a boulder and it rolls; a stuck one cracks) · **Lock & Key** (a padlocked tile waits for its key tile to escape) · **Swirl Tiles** (a blocked swirl turns a quarter instead of bumping) |
+| ⏳ Sand Tubes | **Hidden Sands** (buried layers show as ? sand until they reach the top) · **Sealed Tubes** (opens after you sort the number on its wax seal) · **Tiny Vials** (spare tubes take any colour but hold only one or two layers) |
+| ✨ Star Threads | **Hidden Pictures** (threads hide until you reach their stars, then the picture appears) · **Comet Trails** (one-way threads) · **Twin Threads** (double threads are lit twice) |
+| 🌸 Merge Bloom | **Rocky Soil** (merge next to rocks to crack them; clear every rock) · **Frost Garden** (thaw iced plants before the frost spreads) · **Florist Order** (deliver grown plants to an order ticket) |
+| 🌱 Block Garden | **Stone Garden** (bloom lines through stones to break them) · **Buried Gems** (cover a gem, then bloom its line to dig it up) · **Creeping Vines** (a bud shows where the vine creeps next; block it and bloom the vines away) |
+| 🖼️ Picture Pop | **Tall Tales** (pictures stacked in a column) · **Face Down** (cards flip when swapped or when a neighbour pops) · **Masterpiece** (one grand picture in a 3×3 square) |
+
+**Every level has a name.** Levels are named from their world's words (*Echoing Grotto* in Crystal Caves, *Molten Forge*
+in Ember Peaks). The name leads the intro card, the play title, the map panel and the win card's Next button. The intro
+card is now a premium card: the level number and world, the name in big type, the mode and twist chips, the 3-star goal.
+World finales get a dark-red **WORLD FINALE** card and a gold frame on the board; bonus levels get gold trim and a
+**2× COINS** ribbon. Each of the 12 worlds has its own backdrop, scenery silhouette and board frame, so playing in
+Ember Peaks looks different from Crystal Caves.
+
+**A map that shows what's coming.** Twist levels carry a twist badge (with a NEW tag on a twist you haven't met), finales
+are big boss nodes with a laurel and crown, and bonus levels are gold coin nodes. Each world banner lists the twists that
+debut there, and a **Twist Atlas** lists every twist you've learned and when the rest arrive.
+
+**Rewards you watch happen.** The win card plays one staged, skippable sequence: the stars land, then a big coin count
+ticks up, multiplier chips (bonus, streak, finale) stamp in, coins fly into your balance, the XP and star-chest bars fill.
+A full star chest opens in a **full-screen chest reveal** (light rays, the chest shakes and bursts open, loot cards flip
+in), which is also used for the quest bonus and the day-7 login gift. Levelling up gets its own overlay, a 3-star streak
+shows as a flame meter, and trophies unlocked during a win show inside the card instead of covering it. The fail card has
+a proper header, shows how close you were and offers a hint or a retry.
+
+**A premium look.** A consistent SVG icon set replaces emoji on the play tools, the bottom nav and the top bars; titles,
+the play HUD, shop, trophies and menus got a material and typography pass, and the boards have richer frames.
+
+**Game feel.** Every button reacts the instant you press it and springs back; screens rise in, the nav tab pops; Next
+slides the old board out and the new one in; boards enter with a pattern seeded by the level (cascade, spiral,
+diagonal, sides, bloom); a combo meter escalates (NICE, GREAT, AMAZING); the move counter bumps and a lost star visibly
+falls off; the home PLAY button breathes. All of it animates transform and opacity only, and heavy effects are skipped on
+low-end phones and with reduced motion.
+
+New tool: `tools/twists.cjs` (every twist, several tiers: solvable, fast to generate, snapshots round-trip, schedule
+matches the map).
+
 ## What's new in v9.1 (Word Search polish)
 - **A steadier band:** the band follows where your finger really is, not the letter under it. It keeps its direction
   until the finger clearly heads another way, so a wobble along a row never tips it onto a diagonal. It only adds a

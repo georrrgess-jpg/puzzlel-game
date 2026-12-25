@@ -19,7 +19,7 @@ rewards, and levels that feel new (twists) rather than renumbered.
 | Rewards: win sequence, chest reveal, level up, fail card | js/rewards.js, css/rewards.css | merged, regress + economy pass |
 | Polish: SVG icons, titles, HUD, menus, board frames | js/icons.js, js/polish.js, css/polish.css, index.html | merged |
 | Juice: press feedback, transitions, combo meter | js/juice.js, css/juice.css | merged; full build passes regress + twists |
-| Integration QA, README, sw.js bump, publish | | todo |
+| Final critic + fixer (8e73209), README, sw.js pop-v44, publish | | in QA |
 
 ## Resuming
 If work stops midway: check this table, `git log`, and `git worktree list` for unmerged package branches. Merge the
