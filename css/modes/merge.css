@@ -63,3 +63,50 @@
   radial-gradient(circle at 50% 30%,#7a5030,#4a2e18 85%);box-shadow:inset 0 0 0 2px #5a9a44,inset 0 5px 9px #0009,inset 0 -2px 0 #ffffff1a,0 2px 0 #00000045}
 .mg.tg{box-shadow:0 0 0 3px #fff,0 0 20px var(--acc),inset 0 0 0 2.5px #6ab250,inset 0 3px 8px #000a}
 .mg.sel{box-shadow:0 0 0 3px var(--acc),0 0 16px color-mix(in srgb,var(--acc) 60%,transparent),inset 0 0 0 2.5px #6ab250,inset 0 3px 8px #000a}
+
+/* ---------- level twists (js/modes/merge.js) ---------- */
+/* a counter pill on the ladder: rocks or ice left */
+.mgtc{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:2px 8px 2px 6px;border-radius:99px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff22;font-size:14px;line-height:1.4}
+.mgtc b{font-size:13px;color:#fff;min-width:.8em;text-align:center}
+.mgl.tcdone .mgtc{background:#5ad27a40;box-shadow:inset 0 0 0 1px #8ff0a0aa}
+.mgl.tcdone .mgtc b{font-size:0}.mgl.tcdone .mgtc b::after{content:'✓';font-size:13px;color:#a8ffb8}
+
+/* Rocky Soil: a stony, packed bed under each rock */
+.mg.rock{cursor:not-allowed;background:
+  radial-gradient(circle at 30% 70%,#ffffff10 0 2px,transparent 3px),radial-gradient(circle at 75% 30%,#00000030 0 2.5px,transparent 3.5px),
+  radial-gradient(circle at 20% 25%,#ffffff12 0 1.5px,transparent 2.5px),radial-gradient(circle at 62% 78%,#ffffff0e 0 2px,transparent 3px),
+  radial-gradient(circle at 50% 35%,#5c544c,#2c2622 85%);
+  box-shadow:inset 0 0 0 2px #7a7066,inset 0 5px 9px #000b,0 2px 0 #00000045}
+.mgrk{inset:-2%;transform-origin:50% 90%}
+.mbrock{filter:drop-shadow(0 2px 2px #0006)}
+.mg.mgfresh{box-shadow:inset 0 0 0 2px #e8dccb,inset 0 0 18px #ffe9c890,0 2px 0 #00000045;transition:box-shadow .8s}
+.mgcrumble{z-index:74}
+/* a cell next to a rock glows faintly while you hold a twin, so it is clear where a merge will crack it */
+.tw-rocks .mg.twin.byrock{box-shadow:inset 0 0 0 2.5px #fff,0 0 0 2px #e8c890,0 0 18px #ffd59a}
+
+/* Frost Garden: a block of clear ice over the plant */
+.mg.ice{cursor:not-allowed}
+.mg.ice .mgi{filter:saturate(.45) brightness(1.08) hue-rotate(-12deg)}
+.mgice{position:absolute;inset:4%;border-radius:24%;pointer-events:none;z-index:2;
+  background:linear-gradient(155deg,#f4feffd0 0%,#bfeeffa0 22%,#8fd6f560 48%,#6fc0ee80 75%,#d8f6ffb0 100%);
+  box-shadow:inset 0 0 0 1.5px #ffffffb0,inset 0 -6px 10px #4aa8e070,inset 0 6px 8px #ffffff90,0 0 12px #9fe8ff60}
+.mgice::before{content:'';position:absolute;left:14%;top:10%;width:22%;height:56%;border-radius:40%;background:linear-gradient(180deg,#ffffffd0,#ffffff00);transform:rotate(28deg)}
+.mgice::after{content:'❄';position:absolute;right:7%;top:3%;font-size:clamp(9px,2.8vw,14px);color:#fff;text-shadow:0 0 6px #7fd8ff}
+.mgshard{will-change:transform,opacity;background:repeating-conic-gradient(from 12deg,#ffffffe0 0 14deg,#bff3ff70 14deg 40deg,#ffffff00 40deg 62deg);box-shadow:none}
+.mgshard::before,.mgshard::after{display:none}
+.tw-frost .mg.twin.ice{box-shadow:inset 0 0 0 2.5px #fff,0 0 0 2px #7fd8ff,0 0 22px #9fe8ff}
+
+/* Florist Order: a paper ticket of plants to grow */
+.mgl.mgord{gap:6px;padding:6px 14px 6px 12px;border-radius:14px;background:linear-gradient(180deg,#fff8ec,#f6e6cf);
+  box-shadow:0 0 0 1.5px #e9cfa6,0 6px 14px #0006,inset 0 -3px 0 #e6cfae;position:relative}
+.mgl.mgord::before,.mgl.mgord::after{content:'';position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--bg2,#2d1b4e)}
+.mgl.mgord::before{left:-6px}.mgl.mgord::after{right:-6px}
+.mgord .mgt{color:#b0507e;margin-right:4px}
+.mgos{position:relative;width:clamp(32px,9.4vw,42px);aspect-ratio:1;border-radius:50%;padding:2px;background:#00000010;outline:1.5px dashed #c79a7a;outline-offset:1px;transition:background .3s}
+.mgos .mbi{filter:grayscale(.6) opacity(.55);transition:filter .3s}
+.mgos b{position:absolute;right:-5px;bottom:-4px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff;
+  background:#3bbf6a;box-shadow:0 0 0 2px #fff8ec;opacity:0;transform:scale(.3);transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.mgos.got{background:#ff8fba40;outline-color:#ff8fba}
+.mgos.got .mbi{filter:none}
+.mgos.got b{opacity:1;transform:none}
+.mgfly{z-index:75}
