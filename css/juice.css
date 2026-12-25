@@ -16,14 +16,18 @@
 body[data-scr="play"] .bnav .jind{display:none}
 
 /* ---- 4. board entrance patterns (per-element offsets come from js) ---- */
-#board [data-jin]{animation:jin .62s cubic-bezier(.3,1.45,.5,1) backwards}
+/* :where() keeps this at one attribute's weight, so a mode's own animation classes (block drop, hint glow) still win */
+:where(#board) [data-jin]{animation:jin .62s cubic-bezier(.3,1.45,.5,1) backwards}
+/* held (cells hidden at their first frame) until the board can be seen; js releases it */
+#board.jhold [data-jin]{animation-play-state:paused}
 @keyframes jin{from{transform:translate(var(--ex,0px),var(--ey,26px)) scale(var(--es,.2)) rotate(var(--er,-12deg));opacity:0}45%{opacity:1}}
 #board.jbusy{pointer-events:none}
 
 /* ---- 5. the combo meter ---- */
-.jcombo{position:absolute;top:0;right:8px;z-index:30;display:none;pointer-events:none;will-change:transform}
+.jcombo{position:absolute;top:0;right:8px;z-index:30;display:none;pointer-events:none;will-change:transform;transform-origin:100% 0}
+.jcombo.desk{transform-origin:50% 50%}
 .jcombo.on{display:block}
-.jcb-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:70px;padding:6px 10px 7px;border-radius:18px;
+.jcb-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;box-sizing:border-box;width:80px;padding:6px 8px 7px;border-radius:18px;
   --c1:#fff3b0;--c2:#ffc51a;--c3:#e07b00;
   background:linear-gradient(180deg,#3a2a7a,#1d1446);box-shadow:inset 0 1.5px 0 #ffffff50,0 0 0 2.5px var(--c2),0 4px 0 2px color-mix(in srgb,var(--c3) 70%,#000),0 8px 18px #0008,0 0 22px color-mix(in srgb,var(--c2) 55%,transparent)}
 .jcombo[data-t="2"] .jcb-in{--c1:#ffe0b0;--c2:#ff8a2a;--c3:#c2410c}
@@ -33,21 +37,31 @@ body[data-scr="play"] .bnav .jind{display:none}
   filter:drop-shadow(0 2px 0 color-mix(in srgb,var(--c3) 80%,#000))}
 .jcb-in b small{font-size:20px;margin-right:1px}
 .jcb-in b i{font-style:normal}
-.jcb-in em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:1.5px;color:#fff;padding:1px 8px;border-radius:99px;
+.jcb-in em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:1px;color:#fff;padding:1px 7px;white-space:nowrap;border-radius:99px;
   background:linear-gradient(180deg,var(--c2),var(--c3));box-shadow:inset 0 1px 0 #ffffff70,0 2px 0 #0005;text-shadow:0 1px 0 #0006}
 .jcbar{position:relative;width:100%;height:5px;margin-top:3px;border-radius:5px;background:#0006;overflow:hidden}
 .jcbar u{position:absolute;inset:0;border-radius:5px;background:linear-gradient(90deg,var(--c2),var(--c1));transform-origin:0 50%;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
 .jcombo[data-t="3"] .jcb-in::after{content:'';position:absolute;inset:-6px;border-radius:22px;box-shadow:0 0 0 2px #ff9cf0;opacity:0;animation:jcbAura 1s ease-out infinite}
 @keyframes jcbAura{0%{opacity:.9;transform:scale(.92)}100%{opacity:0;transform:scale(1.18)}}
-.ftxt.jtier{font-size:30px;letter-spacing:1px;-webkit-text-stroke:1px #0006}
-.ftxt.jtier.t2{color:#ffb347}
-.ftxt.jtier.t3{color:#ff7ae6;font-size:36px}
-@media (max-width:420px){.jcb-in{min-width:60px;padding:5px 8px 6px}.jcb-in b{font-size:27px}.jcb-in b small{font-size:17px}}
+.jcombo[data-t="3"] .jcb-in em{letter-spacing:.3px;padding:1px 5px}
+/* the combo float: white fill, dark outline, the tier colour as a glow (readable on any board colour) */
+.ftxt.jcf{color:#fff;-webkit-text-stroke:5px #2a0f4a;paint-order:stroke fill;text-shadow:0 3px 0 #0009,0 0 14px var(--tc),0 0 4px var(--tc)}
+/* the tier word: a gradient stamp with a thick dark outline (two layers: the outline under, the gradient over) */
+.ftxt.jtier{display:grid;font-weight:700;letter-spacing:1px;line-height:1;text-shadow:none;animation:jstamp 1.15s cubic-bezier(.2,1,.3,1) forwards;
+  --c1:#fff6c8;--c2:#ffb21e;--c3:#ff6a00;--ol:#4a1500}
+.ftxt.jtier.t3{--c1:#ffe6fb;--c2:#ff7ae6;--c3:#b51fd0;--ol:#3a0750}
+.ftxt.jtier>*{grid-area:1/1;font-style:normal;font-weight:700}
+.ftxt.jtier>i{color:var(--ol);-webkit-text-stroke:11px var(--ol);text-shadow:0 5px 0 var(--ol),0 8px 14px #0008}
+.ftxt.jtier>b{background:linear-gradient(180deg,#fff 8%,var(--c1) 30%,var(--c2) 62%,var(--c3) 92%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+@keyframes jstamp{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2) rotate(-6deg)}16%{opacity:1;transform:translate(-50%,-50%) scale(.9) rotate(1deg)}26%{transform:translate(-50%,-50%) scale(1.06)}36%,78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%) scale(.96)}}
+@media (max-width:420px){.jcb-in{padding:5px 6px 6px}.jcb-in b{font-size:27px}.jcb-in b small{font-size:17px}}
 
 /* ---- 6. HUD: a star about to slip pulses, the meter warns, a lost star falls ---- */
 #hudInfo .mv{display:inline-block}
 #hudStars svg.jwarn{animation:jwarn .75s ease-in-out infinite;transform-origin:50% 55%}
-@keyframes jwarn{0%,100%{transform:scale(1.08) rotate(0)}30%{transform:scale(1.32) rotate(-9deg)}60%{transform:scale(1.18) rotate(7deg)}}
+@keyframes jwarn{0%,100%{transform:scale(1.2) rotate(0)}30%{transform:scale(1.48) rotate(-10deg)}60%{transform:scale(1.3) rotate(8deg)}}
+#hudStars svg.jwarn{filter:drop-shadow(0 0 5px #ff3b5c) drop-shadow(0 0 2px #ff3b5c);position:relative;z-index:2}
+.meter.jtight .nx{color:#ff7d8f;text-shadow:0 0 8px #ff3b5c80}
 .meter.jtight .mbar{position:relative}
 .meter.jtight .mbar::after{content:'';position:absolute;inset:-3px;border-radius:99px;box-shadow:0 0 0 2px #ff5d73,0 0 12px #ff5d73;opacity:0;animation:jtight .75s ease-in-out infinite;pointer-events:none}
 @keyframes jtight{50%{opacity:.85}}
@@ -82,5 +96,5 @@ html.q-low #hudStars svg.jwarn,html.q-low .meter.jtight .mbar::after,html.q-low 
   .bnav .jind{transition:none}
 }
 #home .playbtn:active,#home .playbtn.jprs{animation:none}
-.jcombo.desk .jcb-in{min-width:88px;padding:8px 14px 9px}
+.jcombo.desk .jcb-in{width:100px;padding:8px 10px 9px}
 .jcombo.desk .jcb-in b{font-size:42px}.jcombo.desk .jcb-in b small{font-size:26px}.jcombo.desk .jcb-in em{font-size:13px}

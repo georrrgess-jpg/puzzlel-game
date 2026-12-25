@@ -13,7 +13,7 @@ const JU=(()=>{
   /* ---------- 1. instant press feedback with a spring release ----------
      pointerdown squashes at once (before the click handler swaps the screen or closes the popup), pointerup springs
      back. It uses the independent `scale` property, so it composes with every existing :active transform. */
-  const PRESS='.btn,.playbtn,.bn,.tool,.node,.chip,.coinbtn,.mtile,.iconbtn,.wtab,.stab,.nextcard,.profile,.jgarr,.jslot,.cwtc,.trt,.iedit';
+  const PRESS='.btn,.playbtn,.bn,.tool,.node,button.chip,.chip[onclick],.coinbtn,.mtile,.iconbtn,.wtab,.stab,.nextcard,.profile,.jgarr,.jslot,.cwtc,.trt,.iedit';
   let pressed=null;
   function release(spring){
     const b=pressed;pressed=null;if(!b)return;b.classList.remove('jprs');
@@ -28,10 +28,13 @@ const JU=(()=>{
   document.addEventListener('pointercancel',()=>release(false),{passive:true,capture:true});
 
   /* ---------- 2. screen transitions: content rises in with a stagger; the nav pill slides between tabs ---------- */
-  const RISE={home:'#home .hometop,#home .homemain>*',map:'#map>.topbar,#map>.wtabs,#map>.mappanel',shop:'#shop>*',jig:'#jig>*,#jig .jghub>*',cw:'#cw>*'};
+  /* listed in landing order: on home the PLAY card lands first, then the chest bar, then the rest */
+  const RISE={home:['#home .hero','#home .starbar','#home .logo','#home .tiles4>*','#home .hometop','#home .island','#home .homemain>*'],
+    map:['#map>.topbar,#map>.wtabs,#map>.mappanel'],shop:['#shop>*'],jig:['#jig>*,#jig .jghub>*'],cw:['#cw>*']};
   function rise(id){
     if(cheap()||!RISE[id])return;
-    const els=$$(RISE[id]).filter(e=>e.firstChild).slice(0,9);   // (no layout reads: this runs in the frame that builds the screen)
+    const els=[...new Set(RISE[id].flatMap(q=>$$(q)))].filter(e=>e.firstChild&&!e.matches('.tiles4')).slice(0,11);   // (.tiles4 is display:contents on desktop: its tiles rise one by one)
+    /* no layout reads: this runs in the frame that builds the screen */
     els.forEach((e,i)=>A(e,[{translate:'0 22px',opacity:0},{translate:'0 -3px',opacity:1,offset:.7},{translate:'0 0',opacity:1}],
       {duration:440,delay:40+i*48,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'}));
   }
@@ -90,6 +93,12 @@ const JU=(()=>{
   function where(els){
     const p=els[0].parentElement,m=p&&/repeat\((\d+)/.exec(p.style.gridTemplateColumns||''),n=els.length;
     if(m){const c=+m[1],rows=Math.ceil(n/c);return els.map((e,i)=>({x:(i%c+.5)/c,y:((i/c|0)+.5)/rows,row:i/c|0,svg:0}))}
+    /* Arrow Escape tiles carry --x/--y, Picture Pop tiles --c/--r (inline custom properties: still no layout read) */
+    const cv=(e,a,b)=>{const v=e.style.getPropertyValue(a)||e.style.getPropertyValue(b);return v===''?NaN:+v};
+    if(!isNaN(cv(els[0],'--x','--c'))){
+      const X=els.map(e=>cv(e,'--x','--c')||0),Y=els.map(e=>cv(e,'--y','--r')||0),W=Math.max(...X)+1,H=Math.max(...Y)+1;
+      return els.map((e,i)=>({x:(X[i]+.5)/W,y:(Y[i]+.5)/H,row:Y[i],svg:0}));
+    }
     if(els[0] instanceof SVGElement){
       return els.map(e=>{const t=/translate\(\s*([-\d.]+)[ ,]+([-\d.]+)/.exec(e.getAttribute('transform')||'');const X=t?+t[1]:50,Y=t?+t[2]:50;return{x:X/100,y:Y/100,row:Y/34|0,svg:1,X,Y}})}
     return els.map((e,i)=>({x:(i+.5)/n,y:.5,row:0,svg:0,line:1}));
@@ -100,6 +109,9 @@ const JU=(()=>{
     const lvl=cur?cur.level+(cur.daily?7:0):1,pat=PATS[hashSeed(lvl,4241)%PATS.length],P=where(els);
     const D=clamp(step*els.length*.75,260,Q.tier==='low'?420:680);
     cur&&(cur.entrance=pat);
+    /* the wave waits (paused, cells hidden) until the board can be seen: after the build frame has painted, after the
+       level card has gone, after a how-to popup closes; startLevel / playLevel below release it */
+    hold();
     els.forEach((e,i)=>{
       const p=P[i],dx=p.x-.5,dy=p.y-.5,dist=Math.hypot(dx,dy)/.7071;
       let t,ex=0,ey=0,es=.3,er=0;
@@ -118,38 +130,76 @@ const JU=(()=>{
     });
   };
 
+  let holdS=0,holdT=0,holdModal=false;
+  function hold(){
+    board.classList.add('jhold');clearTimeout(holdS);
+    const me=cur,safe=()=>{holdS=setTimeout(()=>{if(cur!==me)return;if($('#modal').classList.contains('on'))return safe();unhold()},2600)};safe();
+  }
+  function unhold(){clearTimeout(holdS);clearTimeout(holdT);holdModal=false;board.classList.remove('jhold')}
+  /* the first touch on the board settles every cell at once (a fast replayer is never kept waiting) */
+  board.addEventListener('pointerdown',()=>{
+    if(!board.classList.contains('jhold')&&!board.querySelector('[data-jin]'))return;
+    unhold();$$('#board [data-jin]').forEach(e=>{e.removeAttribute('data-jin');e.style.animationDelay=''});
+  },{capture:true,passive:true});
+  const afterPaint=f=>requestAnimationFrame(()=>requestAnimationFrame(f));
+  const _cm=closeModal;
+  closeModal=function(){const r=_cm.apply(this,arguments);if(holdModal){holdModal=false;const me=cur;holdT=setTimeout(()=>{if(cur===me)unhold()},200)}return r};
+
   /* ---------- 5. the combo meter ---------- */
   const cb=el('div','jcombo','<div class="jcb-in"><b><small>×</small><i>2</i></b><em>NICE</em><span class="jcbar"><u></u></span></div>');
   play.appendChild(cb);
-  let cbOn=false,cbTier=-1,cbHide=null,cbPos='';
+  let cbOn=false,cbTier=-1,cbHide=null,cbPos='',cbRaf=0,cbDesk=false,cbC=[innerWidth-50,140],tierP=[innerWidth/2,innerHeight*.3],lastF=null;
   const tierOf=k=>k>=8?3:k>=5?2:k>=2?1:0,TIERW=['','NICE','GREAT','AMAZING'],TIERC=['#fff','#ffd23f','#ff8a2a','#ff4fd8'];
+  /* The badge's spot (and the tier word's) is measured once per level, after the board has landed, on resize and when
+     the coach pill changes while the badge shows: always in a frame callback, never inside good() right after a
+     mode's DOM writes (that forced a layout per combo step). Absolute inside #play, so it never takes a grid slot. */
   function cbPlace(){
-    /* phone: just under the HUD's right end; desktop: centred under the side panel (HUD, tip, coach).
-       Absolute inside #play, so it never takes a grid / flex slot. */
-    let h=hud.getBoundingClientRect();const p=play.getBoundingClientRect();
-    if(!h.width)h=$('#play .topbar').getBoundingClientRect();if(!h.width)return;
-    const desk=getComputedStyle(play).display==='grid';
-    let top=h.bottom-p.top+4,right=8;
-    if(desk){let b=h.bottom;['#instr','#coach'].forEach(q=>{const r=$(q).getBoundingClientRect();if(r.height&&r.left<h.right)b=Math.max(b,r.bottom)});top=b-p.top+26;right=p.right-(h.left+h.right)/2-44}
-    const k=Math.round(top)+'|'+Math.round(right);if(k===cbPos)return;cbPos=k;
-    cb.classList.toggle('desk',desk);cb.style.top=Math.max(0,top)+'px';cb.style.right=Math.max(4,right)+'px';
+    const p=play.getBoundingClientRect();if(!p.width)return;
+    let h=hud.getBoundingClientRect();if(!h.width)h=$('#play .topbar').getBoundingClientRect();if(!h.width)return;
+    const desk=getComputedStyle(play).display==='grid',wrap=board.firstElementChild,c=(wrap||board).getBoundingClientRect();
+    const W=desk?100:80,H=desk?96:70;let left,top;
+    if(desk){
+      /* desktop: beside the board's top-right corner, where the player is looking; else centred above the board */
+      const tb=$('#play .toolbar').getBoundingClientRect(),lim=tb.width&&tb.left>c.right?tb.left-14:p.right-14;
+      const tbar=$('#play .topbar').getBoundingClientRect().bottom;
+      left=c.right+16;top=c.top+4;
+      if(left+W>lim){
+        /* no room beside the board: in the empty right column, just above the tools */
+        if(tb.width&&tb.left>c.right-40&&tb.top-H-18>tbar+8){left=tb.left+tb.width/2-W/2;top=tb.top-H-18}
+        else{left=c.left+c.width/2-W/2;top=Math.max(c.top-H-10,tbar+4)}
+      }
+    }else{
+      /* phone: under the HUD's right end, or under the coach pill when the pill reaches that far */
+      const co=$('#coach').getBoundingClientRect();left=p.right-8-W;top=h.bottom+5;
+      if(co.height&&co.right>left-6&&co.top<top+H)top=co.bottom+6;
+    }
+    cbDesk=desk;cb.classList.toggle('desk',desk);cb.style.left=Math.round(left-p.left)+'px';cb.style.top=Math.round(Math.max(p.top,top)-p.top)+'px';cb.style.right='auto';
+    cbC=[left+W/2,top+H/2];tierP=[c.left+c.width/2,c.top+Math.min(c.height*.18,140)];cbPos='ok';
   }
-  addEventListener('resize',()=>{cbPos='';if(cbOn)cbPlace()});
+  const cbSched=()=>{if(!cbRaf)cbRaf=requestAnimationFrame(()=>{cbRaf=0;cbPlace()})};
+  addEventListener('resize',()=>{cbPos='';if(play.classList.contains('active'))cbSched()});
+  const _coach=api.coach;
+  api.coach=function(t){_coach.call(api,t);if(cbOn&&!cbDesk)cbSched()};
+  /* the tier word: a big gradient stamp with a dark outline, at a fixed spot over the board */
+  function stamp(w,t){
+    const fs=innerWidth<500?44:52,hw=w.length*fs*.34+12,x=clamp(tierP[0],hw,innerWidth-hw),y=clamp(tierP[1],80,innerHeight-80);
+    const d=el('div','ftxt jtier t'+t,`<i>${w}</i><b>${w}</b>`);d.style.left=x+'px';d.style.top=y+'px';d.style.fontSize=fs+'px';
+    document.body.appendChild(d);setTimeout(()=>d.remove(),1200);
+  }
   function cbShow(k){
     const t=tierOf(k);if(!t)return cbOut(true);
-    if(!cbOn)cbPlace();
+    if(!cbPos)cbSched();
     if(cbHide){try{cbHide.cancel()}catch(_){}cbHide=null}
     cb.dataset.t=t;$('i',cb).textContent=k;$('em',cb).textContent=TIERW[t];
     const lo=[0,2,5,8][t],hi=[0,5,8,12][t];$('.jcbar u',cb).style.transform=`scaleX(${clamp((k-lo+1)/(hi-lo+1),.08,1).toFixed(3)})`;
     const up=t>cbTier;cbTier=t;
-    if(!cbOn){cbOn=true;cb.classList.add('on');A(cb,[{scale:.3,rotate:'-20deg',opacity:0},{scale:1.25,rotate:'6deg',opacity:1,offset:.6},{scale:1,rotate:'0deg',opacity:1}],{duration:420,easing:'ease-out'})}
-    else if(up){A(cb,[{scale:1},{scale:1.5,rotate:'-8deg',offset:.4},{scale:.92,rotate:'4deg',offset:.7},{scale:1,rotate:'0deg'}],{duration:520,easing:'ease-out'})}
+    if(!cbOn){cbOn=true;cb.classList.add('on');A(cb,[{scale:.3,rotate:'-20deg',opacity:0},{scale:1.18,rotate:'6deg',opacity:1,offset:.6},{scale:1,rotate:'0deg',opacity:1}],{duration:420,easing:'ease-out'})}
+    else if(up){A(cb,[{scale:1},{scale:1.25,rotate:'6deg',offset:.4},{scale:.94,rotate:'-2deg',offset:.7},{scale:1,rotate:'0deg'}],{duration:520,easing:'ease-out'})}
     else A($('b',cb),[{scale:1.45},{scale:1}],{duration:260,easing:'cubic-bezier(.3,1.7,.5,1)'});
-    if(up&&cbOn&&t>=2){
-      const r=cb.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-      if(!cheap()){burst(x,y,TIERC[t],t>=3?22:14,t>=3?1.1:.8);ring(x,y,'#fff',110,480)}
-      const[bx,by]=centerOf(board);floatText(bx,Math.max(by-board.clientHeight*.22,y+r.height),TIERW[t]+'!',true);const f=document.body.lastElementChild;if(f&&f.classList.contains('ftxt'))f.classList.add('jtier','t'+t);
-      impact(t>=3?.6:.35);sfx.star(t-1);
+    if(up&&t>=2){
+      stamp(TIERW[t]+'!',t);impact(t>=3?.6:.35);sfx.star(t-1);
+      /* the particles wait a frame: this runs inside the mode's move, right after its DOM writes */
+      if(!cheap()){const[x,y]=cbC,med=Q.tier==='med';requestAnimationFrame(()=>{burst(x,y,TIERC[t],(t>=3?20:12)*(med?.5:1)|0,t>=3?1.1:.8);if(!med)ring(x,y,'#fff',110,480)})}
     }
   }
   function cbOut(now){
@@ -160,13 +210,18 @@ const JU=(()=>{
   }
   const _good=api.good,_meh=api.meh;
   api.good=function(e,o){
-    const before=document.body.lastElementChild;
+    const before=document.body.lastElementChild,k0=cur&&!cur.over?cur.combo||0:0,tn=tierOf(k0+1),stamps=tn>=2&&tn>cbTier;
     _good.call(api,e,o);if(!cur||cur.over){cbOut(true);return}
     const k=cur.combo;cur.bestCombo=Math.max(cur.bestCombo||0,k);
-    /* the floating combo text grows with the combo, in the tier colour */
+    /* the floating combo text grows with the combo; white fill, dark outline, the tier colour as its glow.
+       The move that fires a tier word skips it (the two used to land on each other); a new one replaces the last. */
     const f=document.body.lastElementChild;
-    if(f&&f!==before&&f.classList.contains('ftxt')){const fs=20+Math.min(k,10)*1.6,hw=f.textContent.length*fs*.3+10;
-      f.style.fontSize=fs+'px';f.style.color=TIERC[tierOf(k)];f.style.left=clamp(parseFloat(f.style.left)||0,hw,innerWidth-hw)+'px'}
+    if(f&&f!==before&&f.classList.contains('ftxt')){
+      if(stamps)f.remove();
+      else{if(lastF&&lastF!==f&&lastF.isConnected)lastF.remove();lastF=f;
+        const fs=20+Math.min(k,10)*1.6,hw=f.textContent.length*fs*.3+10;
+        f.classList.add('jcf');f.style.setProperty('--tc',TIERC[tierOf(k)]);f.style.fontSize=fs+'px';f.style.left=clamp(parseFloat(f.style.left)||0,hw,innerWidth-hw)+'px'}
+    }
     cbShow(k);
   };
   api.meh=function(){_meh.call(api);cbOut()};
@@ -188,7 +243,8 @@ const JU=(()=>{
     const left=n===3?s3-m:n===2?s2-m:limit?limit-m:99,tight=left>=0&&left<=1&&!(cur&&cur.over);
     const meter=$('.meter',info);if(meter)meter.classList.toggle('jtight',tight);
     $$('#hudStars svg').forEach((s,i)=>s.classList.toggle('jwarn',tight&&i===n-1));
-    if(tight&&!REDUCED){const mk=$('.mk',info);if(mk)A(mk,[{scale:'1.35 .75'},{scale:'.85 1.2',offset:.45},{scale:1}],{duration:320,easing:'ease-out'})}
+    if(tight&&!REDUCED){const mk=$('.mk',info),nx=$('.nx',info);if(mk)A(mk,[{scale:'1.35 .75'},{scale:'.85 1.2',offset:.45},{scale:1}],{duration:320,easing:'ease-out'});
+      if(nx)A(nx,[{translate:'0 0'},{translate:'-4px 0',offset:.2},{translate:'4px 0',offset:.45},{translate:'-2px 0',offset:.7},{translate:'0 0'}],{duration:360,easing:'ease-out'})}
   };
   const _setStars=api.setStars;
   api.setStars=function(n){
@@ -205,9 +261,10 @@ const JU=(()=>{
   }
 
   /* ---------- 3. level to level: the old board leaves, the new one lands; the title rolls ---------- */
-  let pend=0,outA=null,ttlA=null;
+  let pend=0,outA=[];
   const _playLevel=playLevel;
-  const ttl=$('#ptitle'),psub=$('#psub');
+  const ttl=$('#ptitle'),psub=$('#psub'),ptl=$('#play .ptitle'),coach=$('#coach');
+  const stopOut=()=>{outA.forEach(a=>{try{a.cancel()}catch(_){}});outA=[]};
   playLevel=function(n,opts={},from){
     const tk=++pend,inPlay=play.classList.contains('active')&&!!cur;
     if(REDUCED){_playLevel(n,opts,from);return}
@@ -215,40 +272,70 @@ const JU=(()=>{
       /* 9. latency: let the press frame paint before the level builds */
       requestAnimationFrame(()=>setTimeout(()=>{if(tk===pend)_playLevel(n,opts,from)},0));return;
     }
-    const replay=cur.level===n&&!opts.daily===!cur.daily;
-    closeModal();board.classList.add('jbusy');
-    if(outA)try{outA.cancel()}catch(_){}
-    outA=A(board,replay?[{transform:'none',opacity:1},{transform:'scale(.9)',opacity:0}]:[{transform:'none',opacity:1},{transform:'translateX(-30%) scale(.9) rotate(-2deg)',opacity:0}],{duration:replay?170:220,easing:'cubic-bezier(.5,0,.9,.5)',fill:'forwards'});
-    if(ttlA)try{ttlA.cancel()}catch(_){}
-    ttlA=A(ttl,[{translate:'0 0',opacity:1},{translate:'0 -.75em',opacity:0}],{duration:180,easing:'ease-in',fill:'forwards'});
-    setTimeout(()=>{
+    const replay=cur.level===n&&!opts.daily===!cur.daily,dur=replay?190:260;
+    closeModal();board.classList.add('jbusy');stopOut();
+    /* the old board, the title block and the coach pill leave (the title block too, so a board that is already empty
+       at the win, as in Arrow Escape, still shows something going) */
+    const ez='cubic-bezier(.5,0,.9,.5)',fo={duration:dur,easing:ez,fill:'forwards'};
+    outA=[A(board,replay?[{transform:'none',opacity:1},{transform:'scale(.86)',opacity:0}]:[{transform:'none',opacity:1},{transform:'translateX(-34%) scale(.88) rotate(-3deg)',opacity:0}],fo),
+      A(ptl,[{translate:'0 0',opacity:1},{translate:'0 -.9em',opacity:0}],{...fo,duration:dur-30}),
+      A(coach,[{opacity:1},{opacity:0,scale:.85}],{...fo,duration:dur-40})].filter(Boolean);
+    let done=false,sft=0;
+    const go=()=>{
+      if(done)return;done=true;clearTimeout(sft);
       if(tk!==pend)return;board.classList.remove('jbusy');
       inTrans=true;try{_playLevel(n,opts,from)}finally{inTrans=false}
-      if(outA){try{outA.cancel()}catch(_){}outA=null}
-      if(ttlA){try{ttlA.cancel()}catch(_){}ttlA=null}
-      if(!cur||cur.level!==n)return;
-      A(board,replay?[{transform:'scale(.88)',opacity:0},{transform:'scale(1.03)',opacity:1,offset:.65},{transform:'none',opacity:1}]
-        :[{transform:'translateX(32%) scale(.92) rotate(2deg)',opacity:0},{transform:'translateX(-2.5%) scale(1.01)',opacity:1,offset:.62},{transform:'none',opacity:1}],{duration:replay?320:420,easing:'cubic-bezier(.2,.8,.3,1)'});
-      rollTitle();
-    },replay?170:220);
+      if(!cur||cur.level!==n){stopOut();unhold();return}
+      /* the old animations keep everything hidden (fill forwards) through the heavy build frame; the new board's
+         animation starts two frames later, so its clock does not run while that frame is being made */
+      afterPaint(()=>{
+        if(tk!==pend)return;stopOut();
+        if(board.classList.contains('jhold')&&$('#modal').classList.contains('on'))holdModal=true;else unhold();   // a how-to popup on a new mode: the wave waits for it
+        A(board,replay?[{transform:'scale(.84)',opacity:0},{transform:'scale(1.04)',opacity:1,offset:.62},{transform:'none',opacity:1}]
+          :[{transform:'translateX(36%) scale(.9) rotate(3deg)',opacity:0},{transform:'translateX(-3%) scale(1.015) rotate(-.4deg)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:replay?340:480,easing:'cubic-bezier(.2,.8,.3,1)'});
+        rollTitle();A(coach,[{opacity:0,scale:.85},{opacity:1,scale:1}],{duration:300,delay:220,easing:'ease-out',fill:'backwards'});
+      });
+    };
+    /* swap once the slide-out has really played (on a slow phone its first frames come late), with a safety net */
+    sft=setTimeout(go,dur+160);
+    if(outA[0]&&outA[0].finished)outA[0].finished.then(go,()=>{});
   };
   /* leaving the level (Back, Levels, Home) while the old board is still sliding out cancels the pending level */
-  function cancelNext(){pend++;[outA,ttlA].forEach(a=>{if(a)try{a.cancel()}catch(_){}});outA=ttlA=null;board.classList.remove('jbusy')}
+  function cancelNext(){pend++;stopOut();board.classList.remove('jbusy')}
   const _playExit=playExit;
   playExit=function(to,from){cancelNext();return _playExit(to,from)};
   function rollTitle(){
     A(ttl,[{translate:'0 .8em',opacity:0},{translate:'0 -.12em',opacity:1,offset:.65},{translate:'0 0',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.3,1)'});
     A(psub,[{translate:'0 .6em',opacity:0},{translate:'0 0',opacity:1}],{duration:340,delay:90,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'});
   }
+  /* after Next / Replay the level card waits until the new board has landed */
+  const _showIntro=showIntro;
+  showIntro=function(){
+    if(!inTrans||REDUCED)return _showIntro.apply(this,arguments);
+    const me=cur;setTimeout(()=>{if(cur===me&&!me.over)_showIntro()},me&&me.replay?420:820);
+  };
   const _startLevel=startLevel;
   let inTrans=false;
   startLevel=function(n,opts){
-    cbOut(true);cbPos='';lastM=-1;
+    cbOut(true);cbPos='';lastM=-1;unhold();
     /* a restart on the play screen (not through playLevel's slide): the fresh board zooms back in */
     const restart=!inTrans&&!REDUCED&&play.classList.contains('active')&&!!cur&&cur.level===n;
-    const r=_startLevel(n,opts);
-    if(restart&&cur&&cur.level===n){A(board,[{transform:'scale(.9)',opacity:.2},{transform:'scale(1.025)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.8,.3,1)'})}
-    const me=cur;if(me)me.bestCombo=0;
+    const r=_startLevel(n,opts),me=cur;
+    if(!me||me.level!==n)return r;
+    me.bestCombo=0;
+    /* Arrow Escape and Picture Pop build their tiles without api.stagger: give them the seeded entrance too */
+    if(!REDUCED&&(me.type==='arrows'||me.type==='pics')){
+      const els=$$(me.type==='arrows'?'#board .art':'#board .ppb .pt').filter(e=>!e.hasAttribute('data-jin'));
+      if(els.length){els.forEach(e=>{e.classList.remove('arin');e.style.animationDelay=''});api.stagger(els,me.type==='arrows'?16:24)}
+    }
+    if(board.classList.contains('jhold')&&!inTrans){
+      if($('#modal').classList.contains('on'))holdModal=true;                       // a how-to popup: the wave starts as it closes
+      else if(!me.replay&&!me.jig)holdT=setTimeout(()=>{if(cur===me)unhold()},1350);   // the level card: the wave starts as it leaves
+      else afterPaint(()=>{if(cur===me)unhold()});
+    }
+    if(restart){board.style.opacity='0';afterPaint(()=>{board.style.opacity='';if(cur===me)A(board,[{transform:'scale(.9)',opacity:.2},{transform:'scale(1.025)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.8,.3,1)'})})}
+    /* the combo badge's spot, once the board has landed */
+    setTimeout(()=>{if(cur===me)cbSched()},inTrans?1000:700);
     return r;
   };
 
