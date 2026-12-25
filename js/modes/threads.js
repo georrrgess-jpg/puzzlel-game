@@ -12,10 +12,26 @@ registerMode('threads',{name:'Star Threads',icon:'✨',col:'#7c6bff',tip:'Light 
   demo:()=>{const P=[[16,62],[60,14],[104,62],[60,62]],E=[[0,1],[1,2],[2,3],[3,0],[1,3]];
     return htStage(thrDemo(P,E,[],[10,76]),thrDemo(P,E,[0,1,2,3,4]),'Press a star and slide along the threads','Every thread lit: the stars shine!')}
 });
-/* Twists, in debut order: picture constellations, one-way comet threads, threads that must be lit twice */
-registerTwist('threads',{id:'figure',name:'Star Pictures',ic:'🔭',col:'#ffd166',desc:'The stars draw a hidden picture: light every thread to reveal it.',noun:'Pictures'});
-registerTwist('threads',{id:'comet',name:'Comet Trails',ic:'☄️',col:'#6be4ff',desc:'Comet threads fly one way only: slide along their arrows.',noun:'Comets'});
-registerTwist('threads',{id:'twin',name:'Twin Threads',ic:'〰️',col:'#ff8ad8',desc:'Double threads must be lit twice: once for each strand.',noun:'Twins'});
+/* Twists, in debut order: hidden pictures in the dark, one-way comet threads, threads that must be lit twice */
+const THR_TW={
+  figure:{id:'figure',name:'Hidden Pictures',ic:'🔭',col:'#ffd166',desc:'Threads hide in the dark until you reach one of their stars: light them all to reveal the picture.',noun:'Pictures'},
+  comet:{id:'comet',name:'Comet Trails',ic:'☄️',col:'#6be4ff',desc:'Comet threads fly one way only: slide along their arrows.',noun:'Comets'},
+  twin:{id:'twin',name:'Twin Threads',ic:'〰️',col:'#ff8ad8',desc:'Double threads must be lit twice: once for each strand.',noun:'Twins'}};
+for(const k in THR_TW)registerTwist('threads',THR_TW[k]);
+/* how hard a board is for a player who wanders: the share of random walks (from a star a path can start at, taking any
+   free thread) that light every thread. Used to re-roll twist boards that came out easier than classic ones. */
+function thrRW(N,E,dir,T,rng){
+  const adj=[...Array(N)].map(()=>[]),dg=Array(N).fill(0),io=Array(N).fill(0);
+  E.forEach(([a,b],i)=>{adj[a].push(i);if(!dir)adj[b].push(i);dg[a]++;dg[b]++;io[a]++;io[b]--});
+  let S0=[...Array(N).keys()].filter(v=>dir?io[v]>0:dg[v]%2);if(!S0.length)S0=[...Array(N).keys()];
+  let ok=0;const u=new Uint8Array(E.length),opt=[];
+  for(let k=0;k<T;k++){u.fill(0);let v=S0[Math.floor(rng()*S0.length)],c=0;
+    for(;;){opt.length=0;for(const i of adj[v])if(!u[i])opt.push(i);if(!opt.length)break;const i=opt[Math.floor(rng()*opt.length)];u[i]=1;c++;v=E[i][0]===v?E[i][1]:E[i][0]}
+    if(c===E.length)ok++}
+  return ok/T;
+}
+/* the wander score a twist board must not beat (classic boards sit at about .70 / .61 / .60 at these tiers) */
+const thrRWMax=tier=>tier<3?.68:tier<7?.58:.55;
 
 /* Star Pictures: hand-drawn figures in the 100x100 board. Each is connected with at most two odd stars (one continuous
    path through every thread exists), no two threads cross and no star sits on another star's thread. O is the outline
@@ -29,8 +45,8 @@ const THR_FIGS=[
     E:[[0,1],[1,2],[0,3],[3,2],[0,4],[4,2],[5,2],[2,6],[5,7],[7,8],[8,6]],O:[0,4,6,8,7,5,3]},
   {id:'crown',name:'The Tiny Crown',ic:'👑',P:[[12,30],[31,48],[50,18],[69,48],[88,30],[82,78],[18,78],[50,62],[50,78]],
     E:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,8],[8,6],[6,0],[1,7],[7,3],[7,8],[1,3]],O:[0,1,2,3,4,5,8,6]},
-  {id:'cat',name:'The Curious Cat',ic:'🐱',P:[[18,12],[82,12],[34,34],[66,34],[14,50],[86,50],[30,80],[70,80],[50,62]],
-    E:[[0,2],[2,3],[3,1],[1,5],[5,7],[6,4],[4,0],[8,6],[8,7],[4,8],[8,5]],O:[0,2,3,1,5,7,8,6,4]},
+  {id:'cat',name:'The Curious Cat',ic:'🐱',P:[[14,46],[22,12],[40,30],[60,30],[78,12],[86,46],[76,74],[50,86],[24,74],[50,58]],
+    E:[[0,1],[1,2],[3,4],[4,5],[5,6],[6,7],[7,8],[8,0],[2,9],[3,9],[0,9],[5,9]],O:[0,1,2,3,4,5,6,7,8]},
   {id:'tree',name:'The Winter Pine',ic:'🌲',P:[[50,8],[34,30],[66,30],[24,54],[76,54],[12,78],[88,78],[42,78],[58,78],[42,91],[58,91]],
     E:[[0,1],[0,2],[1,3],[2,4],[3,4],[3,5],[4,6],[5,7],[7,9],[9,10],[10,8],[8,6]],O:[0,2,4,6,8,10,9,7,5,3,1]},
   {id:'fish',name:'The Happy Fish',ic:'🐟',P:[[12,50],[30,30],[54,24],[74,50],[54,76],[30,70],[90,28],[90,72],[40,50],[40,88]],
@@ -48,14 +64,14 @@ const thrSeg=(a,b,c,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r
 const thrPtSeg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
 const thrOdd=(N,E)=>{const d=Array(N).fill(0);E.forEach(([a,b])=>{d[a]++;d[b]++});return d.map((x,i)=>x%2?i:-1).filter(i=>i>=0)};
 const thrConnected=(N,E)=>{const seen=new Set([0]),st=[0];while(st.length){const v=st.pop();for(const[a,b]of E){const o=a===v?b:b===v?a:-1;if(o>=0&&!seen.has(o)){seen.add(o);st.push(o)}}}return seen.size===N};
-/* a picture for this tier: small ones first, bigger ones later, mirrored half the time and nudged a little; from tier 7
+/* a picture for this tier: small ones first, bigger ones later, mirrored half the time and nudged a little; from tier 2
    on a few extra threads are woven in (only between stars that keep the one-path rule, else the plain picture) */
 function thrFigure(R,tier){
   const pool=THR_FIGS.filter(f=>tier<3?f.E.length<=12:tier<7?f.E.length>=11&&f.E.length<=15:f.E.length>=12);
   const f=pool[Math.floor(R()*pool.length)],flip=R()<.5;
-  const P=f.P.map(([x,y])=>[clamp((flip?100-x:x)+(R()-.5)*3,8,92),clamp(y+(R()-.5)*3,8,92)]),N=P.length;
+  const P=f.P.map(([x,y])=>[clamp((flip?100-x:x)+(R()-.5)*3,10,90),clamp(y+(R()-.5)*3,10,90)]),N=P.length;
   let E=f.E.map(e=>e.slice());
-  const extra=tier<7?0:tier<11?2:3;
+  const extra=tier<2?0:tier<5?2:tier<9?3:4;
   if(extra){
     const has=new Set(E.map(([a,b])=>Math.min(a,b)+','+Math.max(a,b))),ang=(u,w)=>Math.atan2(P[w][1]-P[u][1],P[w][0]-P[u][0]);
     const ok=(EE,a,b)=>{if(has.has(Math.min(a,b)+','+Math.max(a,b)))return false;
@@ -108,9 +124,13 @@ function thrGenerate(R,N,Et,SIZE,PAD,twins=0,TR=R){
     if(new Set(P.map((_,v)=>find(v))).size>1)continue;
     for(const[a,b]of cand)if(E.length<Et&&ok(a,b,4))add(a,b);
     if(twins){
+      /* long threads between busy stars (3+ threads each) first, never two twins on one star: a twin on a quiet star
+         is a free bounce there and back */
       const pool=shuffle(E.map((_,i)=>i).filter(i=>Math.hypot(P[E[i][0]][0]-P[E[i][1]][0],P[E[i][0]][1]-P[E[i][1]][1])>=17),TR);
-      pool.sort((x,y)=>(deg[E[y][0]]%2+deg[E[y][1]]%2)-(deg[E[x][0]]%2+deg[E[x][1]]%2));
-      for(const i of pool.slice(0,twins)){const[a,b]=E[i];E.push([a,b]);deg[a]++;deg[b]++}
+      const busy=i=>Math.min(deg[E[i][0]],deg[E[i][1]])>=3?1:0,oddN=i=>deg[E[i][0]]%2+deg[E[i][1]]%2;
+      pool.sort((x,y)=>busy(y)-busy(x)||oddN(y)-oddN(x));
+      const on=new Set(),pick=[];for(const i of pool){if(pick.length>=twins)break;const[a,b]=E[i];if(on.has(a)||on.has(b))continue;pick.push(i);on.add(a);on.add(b)}
+      for(const i of pick){const[a,b]=E[i];E.push([a,b]);deg[a]++;deg[b]++}
     }
     // pair off odd stars: join two of them with a new thread, or drop a thread between two of them if that keeps it connected
     const connected=()=>{const seen=new Set([0]),st=[0];while(st.length){const v=st.pop();for(const[a,b]of E){const o=a===v?b:b===v?a:-1;if(o>=0&&!seen.has(o)){seen.add(o);st.push(o)}}}return seen.size===N};
@@ -133,7 +153,13 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
   const SIZE=100,PAD=11,TW=twist==='figure'||twist==='comet'||twist==='twin'?twist:null;TR=TR||R;
   const N0=tier<1?5:tier<2?6:tier<4?7:tier<6?8:tier<9?9:tier<13?10:11;
   const Et=N0+1+Math.min(Math.floor(N0*.7),1+Math.floor(tier*.8));
-  const gen=TW==='figure'?thrFigure(TR,tier):thrGenerate(R,N0,Et,SIZE,PAD,TW==='twin'?(tier<4?2:tier<8?3:4):0,TR);
+  /* twist boards: a few candidates, keeping the hardest to wander through, so a twist level is never easier than a classic one */
+  let gen;
+  if(TW==='figure'||TW==='twin'){const t0=performance.now(),cap=thrRWMax(tier);let best=null,bs=2;
+    for(let k=0;k<6;k++){const g=TW==='figure'?thrFigure(TR,tier):thrGenerate(R,N0,Et,SIZE,PAD,tier<4?2:tier<8?3:4,TR);
+      const sc=g.fallback?1.5:thrRW(g.P.length,g.E,false,160,TR);if(sc<bs){bs=sc;best=g}if(bs<=cap||performance.now()-t0>40)break}
+    gen=best;gen.rw=bs;gen.ms=performance.now()-t0}
+  else gen=thrGenerate(R,N0,Et,SIZE,PAD,0,TR);
   const P=gen.P,E=gen.E,N=P.length,NS='http://www.w3.org/2000/svg',fig=gen.fig||null;
   const pk=(a,b)=>a+','+b,ePairs={};E.forEach(([a,b],i)=>{(ePairs[pk(a,b)]=ePairs[pk(a,b)]||[]).push(i);if(a!==b)(ePairs[pk(b,a)]=ePairs[pk(b,a)]||[]).push(i)});
   const deg=Array(N).fill(0);E.forEach(([a,b])=>{deg[a]++;deg[b]++});
@@ -146,6 +172,11 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
   const s3=E.length+Math.max(2,Math.ceil(E.length*.3)),s2=2*E.length+4;
   const name=fig?fig.name:R.pick(CONSTELLATIONS);
   let path=[],moves=0,used=new Uint8Array(E.length),over=false,hintTO=0;
+  /* Hidden Pictures: a thread stays in the dark until one of its stars has been reached (seen: stars ever on the path) */
+  const fog=TW==='figure';let seen=new Uint8Array(N),fx=false;
+  const vis=i=>!fog||!!(seen[E[i][0]]||seen[E[i][1]]);
+  /* Comet Trails and Hidden Pictures only let a path begin where it can finish (the ringed stars) */
+  const starts=dir=>odd.length?(dir?[odd[0]]:odd):[];
 
   /* ---- path logic ---- */
   /* the thread a step from a to b lights: the first unlit strand between them that runs that way, or -1 */
@@ -190,7 +221,7 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
     <linearGradient id="thStarDim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#aab8ff"/></linearGradient>
     <radialGradient id="thFig" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff1c4" stop-opacity=".5"/><stop offset=".6" stop-color="#ffb84a" stop-opacity=".28"/><stop offset="1" stop-color="#ff7ad9" stop-opacity=".22"/></radialGradient></defs>
     <g class="tfg"></g><g class="tl"></g><g class="tx"></g><line class="trb"/><g class="ts"></g><g class="tfx"></g>`;
-  const banner=el('div','thname',`<small>${fig?'star picture':'constellation'}</small>${fig?fig.ic+' ':''}${name}`);
+  const banner=el('div','thname',`<small>${fig?'hidden picture':'constellation'}</small>${fig?fig.ic+' ':''}${name}`);
   box.append(svg,banner);board.appendChild(box);
   const gl=svg.querySelector('.tl'),gx=svg.querySelector('.tx'),gs=svg.querySelector('.ts'),gfx_=svg.querySelector('.tfx'),band=svg.querySelector('.trb');
   const mk=(tag,cls)=>{const e=document.createElementNS(NS,tag);if(cls)e.setAttribute('class',cls);return e};
@@ -208,6 +239,10 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
     g.innerHTML='<g class="tb"><circle r="3.1"/><text y="1.15">×2</text></g>';gx.appendChild(g);return g});
   /* Star Pictures: the outline that fills in behind the stars as the picture is lit */
   const figEl=fig?(()=>{const p=mk('path','tfig');p.setAttribute('d','M'+fig.O.map(v=>P[v][0].toFixed(1)+' '+P[v][1].toFixed(1)).join('L')+'Z');svg.querySelector('.tfg').appendChild(p);return p})():null;
+  /* ...and each edge of the outline strokes in gold as soon as both its stars are lit */
+  const figSeg=fig?fig.O.map((v,k)=>[v,fig.O[(k+1)%fig.O.length]]):[];
+  const figLn=figSeg.map(([a,b])=>{const l=mk('line','tfs');setL(l,P[a],P[b]);svg.querySelector('.tfg').appendChild(l);return l});
+  let segOn=new Uint8Array(figSeg.length);
   const STAR_D='M0-4.6L1.35-1.5 4.4-1.3 2.1 .7 2.8 3.8 0 2.1-2.8 3.8-2.1 .7-4.4-1.3-1.35-1.5z';
   const sg=P.map((p,i)=>{const g=mk('g','st');g.dataset.i=i;g.setAttribute('transform',`translate(${p[0].toFixed(2)} ${p[1].toFixed(2)})`);
     g.innerHTML=`<circle class="ring" r="6.6"/><circle class="halo" r="9"/><path class="core" d="${STAR_D}"/><circle class="hit" r="9"/>`;gs.appendChild(g);return g});
@@ -215,26 +250,31 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
 
   function render(){
     const lit=new Uint8Array(N),dark=new Uint8Array(N);
-    E.forEach(([a,b],i)=>{if(used[i]){lit[a]=lit[b]=1}else{dark[a]=dark[b]=1}thr[i].c.classList.toggle('lit',!!used[i]);thr[i].g.classList.toggle('lit',!!used[i])});
+    let shown=[];
+    E.forEach(([a,b],i)=>{if(used[i]){lit[a]=lit[b]=1}else{dark[a]=dark[b]=1}thr[i].c.classList.toggle('lit',!!used[i]);thr[i].g.classList.toggle('lit',!!used[i]);
+      if(fog){const h=!vis(i);if(!h&&thr[i].c.classList.contains('fog'))shown.push(i);thr[i].c.classList.toggle('fog',h)}});
+    if(fx&&shown.length)revealFx(shown);
     const end=path.length?path[path.length-1]:-1,stuck=end>=0&&!freeFrom(end)&&left()>0;
     sg.forEach((g,i)=>{g.classList.toggle('done',!dark[i]);g.classList.toggle('part',!!lit[i]&&!!dark[i]);g.classList.toggle('end',i===end&&!over);g.classList.toggle('stuck',i===end&&stuck);
-      g.classList.toggle('start',!path.length&&(tier<2||dir)&&i===goodStart())});
+      g.classList.toggle('start',!path.length&&(fog||dir?starts(dir).includes(i):tier<2&&i===goodStart()));if(fog)g.classList.toggle('unseen',!seen[i])});
+    if(fig){let nw=[];figSeg.forEach(([a,b],k)=>{const on=lit[a]&&lit[b]?1:0;if(on&&!segOn[k])nw.push(k);segOn[k]=on;figLn[k].classList.toggle('on',!!on)});if(fx&&nw.length)segFx(nw)}
     if(chev)chev.forEach((c,i)=>{c.classList.toggle('lit',!!used[i]);c.classList.toggle('go',!over&&!used[i]&&(end<0?E[i][0]===goodStart():E[i][0]===end))});
     let twl=0;badges.forEach((b,k)=>{const[i,j]=twinPairs[k],n=2-used[i]-used[j];twl+=n;b.classList.toggle('half',n===1);b.classList.toggle('done',n===0);b.querySelector('text').textContent='×'+Math.max(1,n)});
     const n=left();
-    if(figEl)figEl.style.opacity=over?'':(.06+.5*(1-n/E.length)).toFixed(3);
+    const segN=segOn.reduce((a,b)=>a+b,0),hid=fog?E.filter((_,i)=>!vis(i)).length:0;
+    if(figEl)figEl.style.opacity=over?'':(.15+.75*segN/Math.max(1,figSeg.length)).toFixed(3);
     if(over)api.coach(fig?`${fig.ic} ${name}!`:`🌟 ${name}`);
     else if(stuck)api.coach('🌑 Dead end: Undo or tap a star');
-    else if(!path.length)api.coach(dir?'☄️ Launch from the comet ring, follow the arrows':fig?'🔭 A picture hides in the stars: light it up':TW==='twin'?'〰️ Double threads need two passes':tier<2?'👆 Start at the green ring':'👆 Press a star, slide a thread');
+    else if(!path.length)api.coach(dir?'☄️ Launch from the comet ring, follow the arrows':fig?(odd.length?'🔭 Threads hide in the dark: start on a ringed star':'🔭 Threads hide in the dark: start on any star'):TW==='twin'?'〰️ Double threads need two passes':tier<2?'👆 Start at the green ring':'👆 Press a star, slide a thread');
     else if(dir)api.coach(`☄️ ${n} one-way thread${n>1?'s':''} left`);
-    else if(fig)api.coach(`🔭 ${n} thread${n>1?'s':''} to reveal the picture`);
+    else if(fig)api.coach(hid?`🔭 ${n} thread${n>1?'s':''} left · ${hid} still hidden`:`🔭 ${n} thread${n>1?'s':''} to reveal the picture`);
     else if(twl)api.coach(`✨ ${n} thread${n>1?'s':''} left · 〰️ ${twl} twin strand${twl>1?'s':''}`);
     else api.coach(`✨ ${n} thread${n>1?'s':''} left`);
     api.moves(moves,s3,s2);
   }
   api.setTip(dir?'Comet threads fly one way: slide from star to star along the arrows, lighting every thread once in one continuous path. Start on the comet ring.'
     :TW==='twin'?'Light every thread in one continuous path. A double thread (×2) must be lit twice: slide along it once for each strand.'
-    :fig?'The stars draw a hidden picture. Light every thread once, in one continuous path, to reveal it.'
+    :fig?'The stars draw a hidden picture. Its threads stay dark until you reach one of their stars: explore, and light every thread once in one continuous path. Start on a ringed star.'
     :'Light every thread once, in one continuous path: press a star and slide to a linked star. You can lift your finger and carry on from the bright star.');
 
   /* ---- effects ---- */
@@ -263,7 +303,24 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
   function twinDone(i){
     const k=twinPairs.findIndex(([a,b])=>a===i||b===i);if(k<0)return;const[a,b]=E[i],m=[(P[a][0]+P[b][0])/2,(P[a][1]+P[b][1])/2];
     setTimeout(()=>{if(!box.isConnected||Q.modal)return;const[x,y]=toClient(m);flBurst(x,y,'#ff8ad8',9,.6);flRing(x,y,'#ffb3ec',60,480);sfx.done()},160);
-    for(const j of[i,sib[i]])wa(thr[j].g,[{opacity:.3},{opacity:.95,offset:.3},{opacity:.3}],{duration:700,delay:120,easing:'ease-out'});
+    for(const j of[i,sib[i]]){wa(thr[j].g,[{opacity:.3},{opacity:.95,offset:.3},{opacity:.3}],{duration:700,delay:120,easing:'ease-out'});
+      /* the braid: the two strands swap sides and settle back */
+      const[ox,oy]=OFF[j];wa(thr[j].c,[{transform:'translate(0,0)'},{transform:`translate(${(-2*ox).toFixed(2)}px,${(-2*oy).toFixed(2)}px)`,offset:.5},{transform:'translate(0,0)'}],{duration:620,delay:220,easing:'ease-in-out'})}
+  }
+  /* Hidden Pictures: threads come out of the dark from the star just reached, with a spark running along each */
+  function revealFx(list){
+    sfx.tick(1.5);
+    list.forEach((i,k)=>{const c=thr[i].c,[a,b]=E[i],from=seen[a]&&path.includes(a)&&a===path[path.length-1]?a:seen[b]&&b===path[path.length-1]?b:a,to=from===a?b:a;
+      wa(c,[{opacity:0},{opacity:1}],{duration:420,delay:k*40,easing:'ease-out',fill:'backwards'});
+      if(FL_RM)return;const sp=mk('circle','tspark rv');sp.setAttribute('r','1.5');gfx_.appendChild(sp);
+      const an=wa(sp,[{transform:`translate(${P[from][0]}px,${P[from][1]}px)`,opacity:.95},{transform:`translate(${P[to][0]}px,${P[to][1]}px)`,opacity:0}],{duration:460,delay:k*40,easing:'ease-out',fill:'backwards'});
+      if(an)an.onfinish=()=>sp.remove();else sp.remove()});
+  }
+  /* Hidden Pictures: an edge of the picture strokes in gold with a soft chime */
+  function segFx(list){
+    setTimeout(()=>{if(box.isConnected&&!Q.modal&&!over)sfx.good()},120);
+    list.forEach((k,j)=>{wa(figLn[k],[{opacity:0,transform:'scale(.86)'},{opacity:1,transform:'scale(1.06)',offset:.6},{opacity:1,transform:'scale(1)'}],{duration:480,delay:120+j*70,easing:'ease-out',fill:'backwards'});
+      const[a,b]=figSeg[k];if(j<2){const[x,y]=toClient([(P[a][0]+P[b][0])/2,(P[a][1]+P[b][1])/2]);setTimeout(()=>{if(box.isConnected&&!Q.modal)flBurst(x,y,'#ffe9a8',4,.35)},160+j*70)}});
   }
   function flashThread(i){const c=thr[i].c;c.classList.remove('no');void c.getBoundingClientRect();c.classList.add('no');setTimeout(()=>c.classList.remove('no'),420)}
   function wrongWay(i){flashThread(i);if(chev){const c=chev[i];c.classList.remove('nope');void c.getBoundingClientRect();c.classList.add('nope');setTimeout(()=>c.classList.remove('nope'),520)}}
@@ -272,17 +329,17 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
   /* ---- moves ---- */
   function addSeg(to){
     const from=path[path.length-1],i=edgeTo(from,to);
-    used[i]=1;path.push(to);moves++;
+    used[i]=1;path.push(to);moves++;seen[to]=1;
     lightUp(i,from,to);sfx.pluck(path.length+3);if(dir)sfx.swish();buzz(8);
     const doneTo=E.every(([a,b],j)=>used[j]||(a!==to&&b!==to)),doneFrom=E.every(([a,b],j)=>used[j]||(a!==from&&b!==from));
     if(doneTo)starDone(to);if(doneFrom&&from!==to)starDone(from);
     if(sib[i]>=0&&used[sib[i]])twinDone(i);
-    clearHint();render();api.commit();
+    clearHint();fx=true;render();fx=false;api.commit();
     if(!left())finish();
     else if(!freeFrom(to)){sfx.bonk();buzz([20,40,20]);api.meh();nudgeEnd();const u=$('#undoBtn');u.classList.add('glow');setTimeout(()=>u.classList.remove('glow'),3000)}
     else if(doneTo)api.good(null,{silent:true});   // a star fully lit keeps the combo going
   }
-  function startAt(v){clearTimeout(cueT);sg.forEach(g=>g.classList.remove('cue'));path=[v];used=new Uint8Array(E.length);clearHint();render();sfx.lift();
+  function startAt(v){clearTimeout(cueT);sg.forEach(g=>g.classList.remove('cue'));path=[v];used=new Uint8Array(E.length);seen[v]=1;clearHint();fx=true;render();fx=false;sfx.lift();
     wa(sg[v].querySelector('.core'),[{transform:'scale(1.35)'},{transform:'scale(2.1)',offset:.4},{transform:'scale(1.35)'}],{duration:340,easing:'cubic-bezier(.3,1.6,.5,1)'})}
   function finish(){
     over=true;box.classList.add('solved');band.classList.remove('on');render();
@@ -301,6 +358,11 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
   const starAt=(x,y,r)=>{let best=-1,bd=r;P.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=i}});return best};
   /* a comet thread between end and s that is still dark but points the other way */
   const against=(end,s)=>dir?(ePairs[pk(end,s)]||[]).find(i=>!used[i]&&E[i][0]===s):undefined;
+  /* a start that can never finish (Comet Trails, Hidden Pictures): refused, and the ringed stars pulse */
+  const badStart=s=>(dir||fog)&&starts(dir).length>0&&!starts(dir).includes(s);
+  function denyStart(s){sfx.bonk();buzz(12);const g=sg[s];g.classList.remove('nudge');void g.getBoundingClientRect();g.classList.add('nudge');setTimeout(()=>g.classList.remove('nudge'),600);
+    starts(dir).forEach(v=>wa(sg[v].querySelector('.ring'),[{transform:'scale(1)',opacity:1},{transform:'scale(1.9)',opacity:.2,offset:.45},{transform:'scale(1)',opacity:1}],{duration:700,easing:'ease-out'}));
+    api.coach(dir?'☄️ Comets launch from the cyan ring':'🔭 The picture starts on a ringed star')}
   function denyWay(i){sfx.bonk();wrongWay(i);api.coach('☄️ One way only: follow the arrows')}
   let drawing=false,lastNo=-1;
   dragify(svg,{
@@ -309,11 +371,11 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
       rect=svg.getBoundingClientRect();
       const[x,y]=toView(e.clientX,e.clientY),s=starAt(x,y,9.5);if(s<0)return false;
       const end=path.length?path[path.length-1]:-1;
-      if(end<0)startAt(s);
+      if(end<0){if(badStart(s)){denyStart(s);return false}startAt(s)}
       else if(s!==end){
         const i=edgeTo(end,s);
         if(i>=0)addSeg(s);                                               // tapping a linked star draws to it
-        else if(path.length===1||!freeFrom(end)){const had=path.length>1;startAt(s);if(had)api.commit()}   // re-pick the start, or start over after a dead end
+        else if(path.length===1||!freeFrom(end)){if(badStart(s)){denyStart(s);return false}const had=path.length>1;startAt(s);if(had)api.commit()}   // re-pick the start, or start over after a dead end
         else{const w=against(end,s);if(w!=null){nudgeEnd();denyWay(w);return false}
           sfx.bonk();nudgeEnd();const l=ePairs[pk(end,s)];if(l)flashThread(l[0]);api.coach('✨ Carry on from the bright star');return false}
       }
@@ -343,20 +405,22 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
       path=p.keep?path.slice(0,p.keep):[p.from];used=usedOf(path);render();api.commit();
       if(drop>0)toast(`Rewound ${drop} thread${drop>1?'s':''}: that route could not finish ✨`);
     }
-    if(!path.length){path=[p.from];render()}
+    if(!path.length){path=[p.from];seen[p.from]=1;fx=true;render();fx=false}
     return p;
   }
   /* the twist state (which strands are lit, which way) all follows from the path, so the snapshot is just {path,moves};
      a path that does not fit this board (an old snapshot) is cut back to its part that does */
   function restore(s){const o=typeof s==='string'?JSON.parse(s):s||{};path=Array.isArray(o.path)?o.path.filter(v=>Number.isInteger(v)&&v>=0&&v<N):[];moves=o.moves|0;
-    const w=walk(path);if(!w.ok)path=path.slice(0,w.seq.length+1);used=w.u;over=false;box.classList.remove('solved');clearHint();
+    const w=walk(path);if(!w.ok)path=path.slice(0,w.seq.length+1);used=w.u;over=false;
+    /* Hidden Pictures: what has been seen stays seen through undo (a missing list is rebuilt from the path) */
+    if(fog){if(Array.isArray(o.seen))o.seen.forEach(v=>{if(Number.isInteger(v)&&v>=0&&v<N)seen[v]=1});path.forEach(v=>seen[v]=1)}box.classList.remove('solved');clearHint();
     thr.forEach(t=>{t.c.style.animationDelay=t.g.style.animationDelay=''});render()}
   render();
   /* B10: after the first levels, if nothing has been touched for 6 s the stars a path can start from (the odd ones) pulse once */
   let cueT=0;const cueStars=dir?[goodStart()]:odd;
   const armCue=()=>{clearTimeout(cueT);if(tier>=2&&!path.length&&!over&&cueStars.length)cueT=setTimeout(()=>{if(!box.isConnected||path.length||over||Q.modal)return;cueStars.forEach(v=>sg[v].classList.add('cue'));setTimeout(()=>sg.forEach(g=>g.classList.remove('cue')),2600)},6000)};armCue();
   return{
-    snap:()=>JSON.stringify({path,moves}),
+    snap:()=>JSON.stringify(fog?{path,moves,seen:[...Array(N).keys()].filter(v=>seen[v])}:{path,moves}),
     restore,
     hint(){
       if(over)return;const p=fixAndPlan();clearHint();
@@ -366,7 +430,9 @@ MAKERS.threads=function({R,tier,board,api,twist,TR}){
       api.coach('💡 Follow the glow');
       return true;
     },
-    _info:{stars:N,threads:E.length,odd:odd.length,fallback:!!gen.fallback,twist:TW,figure:fig&&fig.id,twins:twinPairs.length,comet:dir,edges:E},
+    goal:TW?`${THR_TW[TW].ic} ${THR_TW[TW].name} · ★★★ in ${s3} moves or fewer`:undefined,
+    goalShort:TW?`${THR_TW[TW].ic} ★★★ ≤${s3}`:undefined,
+    _info:{stars:N,threads:E.length,odd:odd.length,fallback:!!gen.fallback,twist:TW,figure:fig&&fig.id,twins:twinPairs.length,comet:dir,edges:E,rw:gen.rw,gms:gen.ms,hidden:fog?E.filter((_,i)=>!vis(i)).length:0},
     _bot(){if(over)return false;const p=fixAndPlan();addSeg(p.to);return true},
     destroy(){clearHint();clearTimeout(cueT)}
   };
