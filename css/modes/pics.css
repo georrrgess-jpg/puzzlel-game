@@ -88,3 +88,42 @@
 .pppeek.pka svg,.pppeek.pkb svg{animation:pkin .3s cubic-bezier(.3,1.5,.5,1)}.pppeek.pkb svg{animation-name:pkin2}
 @keyframes pkin{from{scale:.6;opacity:.3}}@keyframes pkin2{from{scale:.6;opacity:.3}}
 .pt.tg{translate:calc(var(--sx,0)*18%) calc(var(--sy,0)*14%)}
+
+/* ---------- twists ---------- */
+/* a finished picture of any shape (towers, the masterpiece): sized from its width and height in tiles */
+.ppf.fx{width:calc(var(--tw)*var(--pw) + (var(--pw) - 1)*var(--gap));height:calc(var(--th)*var(--ph) + (var(--ph) - 1)*var(--gap))}
+.ppf.fm{padding:5px;background:linear-gradient(135deg,#fffbe0,#ffc531 30%,#fff2a8 52%,#d08a10 78%,#ffe27a);box-shadow:0 0 0 2px #fff,0 0 0 4px #c07a00,0 0 44px #ffd166,0 14px 30px #0008}
+.ppf.fm .ppsh{inset:5px}
+
+/* Tall Tales: an upright picture's halves carry round tabs (bottom of the top half, top of the bottom half) that meet */
+.pptab{position:absolute;left:50%;width:52%;height:calc(var(--gap)/2 + 9px);translate:-50% 0;background:var(--pc);z-index:3;pointer-events:none;
+  box-shadow:0 0 0 1.5px #fff,0 3px 5px #0006}
+/* a little chevron on the tab points at the half it joins */
+.pptab::after{content:'';position:absolute;left:50%;width:0;height:0;margin-left:-5px;border:5px solid transparent}
+.pptab.dn{top:calc(100% - 9px);border-radius:3px 3px 99px 99px}.pptab.dn::after{top:calc(var(--gap)/2 + 1px);border-top-color:#fff;border-bottom-width:0}
+.pptab.up{bottom:calc(100% - 9px);border-radius:99px 99px 3px 3px}.pptab.up::after{bottom:calc(var(--gap)/2 + 1px);border-bottom-color:#fff;border-top-width:0}
+.pt.pv{z-index:1}
+
+/* Masterpiece: its nine pieces sit in an ornate gold frame */
+.pt.pm{padding:4px;background:linear-gradient(135deg,#fff8d6,#ffc531 28%,#fff3b0 50%,#c27c08 76%,#ffe07a);box-shadow:0 0 0 1.5px #7a4800,0 2px 5px #0007,0 0 12px #ffc53170}
+.pt.pm .pim{box-shadow:0 0 0 1px #7a4a00}
+/* the crown on every masterpiece tile: a gold medallion at the top edge */
+.ppcrn{position:absolute;left:50%;top:-7px;translate:-50% 0;z-index:3;display:grid;place-items:center;width:20px;height:16px;border-radius:8px;font-style:normal;font-size:11px;line-height:1;
+  background:linear-gradient(#fff3b0,#e0a020);box-shadow:0 0 0 1.5px #7a4800,0 2px 4px #0007;pointer-events:none}
+.pt.pm.jt .ppcrn{opacity:0}
+.pppeek svg.p9{width:39px;box-shadow:0 0 0 2.5px #ffc531,0 0 12px #ffc53190,0 6px 14px #0006}
+.pppeek svg.p1{width:19.5px}
+
+/* Face Down: a card back over the picture (and a plain frame, so its colour gives nothing away) */
+.ppbk{position:absolute;inset:3px;border-radius:6px;opacity:0;pointer-events:none;z-index:2;display:grid;place-items:center;
+  background:repeating-linear-gradient(45deg,#ffffff1c 0 2px,transparent 2px 9px),repeating-linear-gradient(-45deg,#ffffff1c 0 2px,transparent 2px 9px),
+    radial-gradient(120% 90% at 50% 30%,#8f6dff,#4a26c4 55%,#26116a);box-shadow:inset 0 0 0 1.5px #ffd16699,inset 0 0 14px #0009}
+.ppbk::before{content:'';position:absolute;inset:12% 16%;border-radius:5px;border:1.5px solid #ffd16655}
+.ppbk::after{content:'?';display:grid;place-items:center;width:calc(var(--tw)*.42);aspect-ratio:1;border-radius:50%;font:800 calc(var(--tw)*.3)/1 system-ui,sans-serif;color:#5a3600;
+  background:radial-gradient(circle at 35% 30%,#fff6c8,#ffc531 55%,#c07a00);box-shadow:0 0 0 2px #fff3,0 2px 6px #0008}
+.pt.down{background:#e9e2ff}
+.pt.down .ppbk{opacity:1}
+/* turning over: the tile spins edge-on and the back is taken off at the halfway point (in script), then it spins back */
+.pt.flpa,.pt.flpb{animation:ppFlipA .38s cubic-bezier(.45,0,.35,1)}.pt.flpb{animation-name:ppFlipB}
+@keyframes ppFlipA{50%{rotate:y 90deg}}@keyframes ppFlipB{50%{rotate:y 90deg}}
+.ppqd .pphc{border-style:solid;border-color:#ffd16690;background:linear-gradient(160deg,#8f6dff,#3a1f9e)}
