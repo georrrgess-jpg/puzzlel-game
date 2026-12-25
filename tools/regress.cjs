@@ -428,11 +428,11 @@ const typeLevel = (p, t) => p.evaluate(t => { let n = 1; while (__game.typeFor(n
   await test('W1 a world finale completes the world once', async p => {
     await prep(p);
     const r = await p.evaluate(async () => { const g = __game, w = ms => new Promise(r => setTimeout(r, ms)); g.S.unlocked = 12; const h0 = g.S.hints;
-      g.startLevel(12); const title = document.querySelector('#ptitle').textContent; g.api.win(3); await w(1400); const first = !!document.querySelector('#modal .wdone'), hints = g.S.hints - h0;
+      g.startLevel(12); const title = document.querySelector('#ptitle').textContent + ' ' + document.querySelector('#psub').textContent; g.api.win(3); await w(1400); const first = !!document.querySelector('#modal .wdone'), hints = g.S.hints - h0;
       g.startLevel(12); g.api.win(3); await w(1400); const again = !!document.querySelector('#modal .wdone');
       g.startLevel(11); g.api.win(3); await w(1400); const other = !!document.querySelector('#modal .wdone'); g.closeModal();
       return { title, first, hints, again, other } });
-    ck('W1 level 12 is marked as a finale', /🔥/.test(r.title), r.title);
+    ck('W1 level 12 is marked as a finale', /🔥|Finale/i.test(r.title), r.title);
     ck('W1 the first clear shows World complete and pays a hint', r.first && r.hints === 1, JSON.stringify(r));
     ck('W1 a replay or a normal level does not', !r.again && !r.other, JSON.stringify(r));
     ck('W1 each world is harder on average than the last, and its finale is its hardest level', await p.evaluate(() => { const T = __game.tierFor; let prev = -1;

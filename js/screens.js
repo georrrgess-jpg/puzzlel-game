@@ -20,6 +20,7 @@ function renderHome(){
   const wn=Math.floor((n-1)/12);$('#heroWorld').textContent=`WORLD ${wn+1}`;$('#heroName').textContent=worldName(wn);
   $('#home .hero').style.setProperty('--wc',WCOL[wn%WCOL.length]);
   $('#nextName').textContent=`${isBonus(n)?'👑 ':isChallenge(n)?'🔥 ':''}Level ${n} · ${INFO[ty].name}`;
+  if(typeof idHome==='function')idHome(n);
   const res=S.resume&&S.resume.n===n;$('#playBtn').classList.toggle('resume',!!res);
   /* the card already names the level, so PLAY only adds a line when there is something new to say */
   const pl=res?`Continue level ${n}`:isBonus(n)?'2× coins bonus level':isChallenge(n)?'World finale · bonus coins':'';$('#playLvl').textContent=pl;$('#playLvl').hidden=!pl;
@@ -70,6 +71,7 @@ function renderMap(more){
     const ch=el('div','chapter'+(open?'':' locked')+(done?' done':''));ch.style.setProperty('--wc',WCOL[c%WCOL.length]);
     ch.dataset.w=c;
     ch.innerHTML=`<h3 class="wbanner"><span class="wtx"><small>World ${c+1} · <span class="lw">Levels </span>${lv[0]}–${lv[11]}</small><b>${worldName(c)}</b></span><span class="wprog">${open?'':PADLOCK}<svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.8 5.6 21.6 7 14.5 1.7 9.5l7.2-.9z"/></svg>${cs}/36</span></h3>`;
+    if(typeof idChapter==='function')idChapter(ch,c);   // 'New in this world' twist strip (js/identity.js)
     if(open){
       const grid=el('div','mapgrid');
       for(let r=0;r<3;r++){const row=lv.slice(r*4,r*4+4);if(r%2)row.reverse();row.forEach(n=>grid.appendChild(mapNode(n,lim,pu&&n===pu.n)))}
@@ -103,6 +105,7 @@ function pickLevel(n){
   $('#mpLv').textContent=`${isBonus(n)?'👑 BONUS · LEVEL ':isChallenge(n)?'🔥 FINALE · LV ':'LEVEL '}${n}`;$('#mpName').textContent=i.name;
   $('#mpStars').innerHTML=[0,1,2].map(k=>STAR.replace('<svg','<svg class="'+(k<st?'on':'')+'"')).join('');
   const pb=$('#mpPlay b');pb.textContent=S.resume&&S.resume.n===n?'CONTINUE':st?'REPLAY':'PLAY';
+  if(typeof idPick==='function')idPick(n);
 }
 $('#mpPlay').onclick=()=>{sfx.good();playLevel(mapPick||S.unlocked,{},$('#mpPlay'))};
 /* a floating "▼ Level N" pill when the current level is scrolled out of view; tap it to jump back */
@@ -125,6 +128,7 @@ function mapNode(n,lim=S.unlocked,bare=false){
   const b=el('button','node'+(cur?' cur':'')+(isBonus(n)?' bonus':'')+(isChallenge(n)?' chal':'')+(st===3?' perfect':''));
   b.style.setProperty('--tc',INFO[ty].col);b.dataset.n=n;b.disabled=locked;b.style.animationDelay=((n-1)%12)*30+'ms';
   b.innerHTML=locked?`${PADLOCK}<span class="num">${n}</span>${isChallenge(n)?'<span class="fin">🔥</span>':''}`:`<span class="num">${n}</span><span class="ty">${INFO[ty].icon}</span>${isChallenge(n)?'<span class="fin">🔥</span>':''}${cur?'<span class="here">YOU ARE HERE</span>':''}${S.resume&&S.resume.n===n?'<span class="resm" title="In progress">▶</span>':''}<span class="st">${[0,1,2].map(i=>STAR.replace('<svg','<svg class="'+(i<st?'on':'')+'"')).join('')}</span>`;
+  if(typeof idNode==='function')idNode(b,n,locked);   // twist badge, boss and coin nodes (js/identity.js)
   b.onclick=()=>{if(mapPick===n){sfx.good();playLevel(n,{},b)}else{sfx.click();pickLevel(n);wa(b,[{scale:1},{scale:1.12},{scale:1}],{duration:260,easing:'cubic-bezier(.3,1.6,.5,1)'})}};
   return b;
 }

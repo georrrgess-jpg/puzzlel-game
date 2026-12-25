@@ -79,6 +79,7 @@ function startLevel(n,opts={}){
   /* in a crossword it is Clues (every clue at once) */
   $('#play').classList.toggle('jigm',jig);$('#play').classList.toggle('cwm',cw);$('#skipBtn').classList.toggle('peekb',jig);$('#skipBtn').firstElementChild.textContent=jig?'👁️':cw?'📋':'⏭️';$('#skipBtn').childNodes[1].textContent=jig?'Peek':cw?'Clues':'Skip';
   $('#undoBtn').disabled=!!cur.puz.noUndo;$('#skipBtn').disabled=daily;$('#undoBtn').hidden=cw;refreshUndo();
+  if(typeof idLevel==='function')idLevel(cur);   // level identity: name, world skin, finale/bonus frame (js/identity.js)
   refreshHUD();show('play');sfx.whoosh();
   const me=cur,go=()=>{if(cur===me&&cur.puz.begin)cur.puz.begin();resetNudge(true)};
   if(!S.seen[type])showHowTo(type,go);else{go();if(!jig)showIntro()}   // a jigsaw opens with its own reveal
@@ -86,6 +87,7 @@ function startLevel(n,opts={}){
 /* level intro: a short banner that names the puzzle and states the 3-star goal */
 function showIntro(){
   if(!cur)return;$$('.lvintro').forEach(e=>e.remove());
+  if(typeof idIntro==='function'&&idIntro())return;   // the named level card and twist debut (js/identity.js)
   const c=cur,i=INFO[c.type],L=c.last,best=c.daily?0:S.stars[c.level]||0;
   if(c.replay){   // a level you have played before: a slim chip for 0.9 s instead of the full banner
     const b=el('div','lvintro slim',`<div class="lvi-chip" style="--tc:${i.col}"><i>${i.icon}</i><b>${i.name}</b>${c.puz.goalShort?`<em>${c.puz.goalShort}</em>`:L?`<em>★★★ ≤${L.s3}</em>`:''}</div>`);
