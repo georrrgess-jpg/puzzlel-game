@@ -17,8 +17,8 @@ rewards, and levels that feel new (twists) rather than renumbered.
 | Twists: 3 per mode x 6 modes | js/modes/*, css/modes/* | all 18 merged (208de31), twists + solve-all pass |
 | Identity: intro card, names, map nodes, world theming | js/identity.js, css/identity.css | merged, regress passes |
 | Rewards: win sequence, chest reveal, level up, fail card | js/rewards.js, css/rewards.css | merged, regress + economy pass |
-| Polish: SVG icons, titles, HUD, menus, board frames | js/icons.js, js/polish.js, css/polish.css, index.html | in progress |
-| Juice: press feedback, transitions, combo meter | js/juice.js, css/juice.css | in progress |
+| Polish: SVG icons, titles, HUD, menus, board frames | js/icons.js, js/polish.js, css/polish.css, index.html | merged |
+| Juice: press feedback, transitions, combo meter | js/juice.js, css/juice.css | merged; full build passes regress + twists |
 | Integration QA, README, sw.js bump, publish | | todo |
 
 ## Resuming
